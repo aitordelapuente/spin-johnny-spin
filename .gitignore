@@ -1,0 +1,11 @@
+# Tokens y claves: nunca se suben
+.env
+.env.*
+
+# Se generan con build.py y portada.py
+pruebas/test.html
+imagenes/portada.html
+
+__pycache__/
+node_modules/
+.DS_Store

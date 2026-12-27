@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spin Johnny Spin</title>
+<meta name="description" content="Corre alrededor de un planeta que encoge sin parar. Un juego infinito en pixel art, para ordenador y móvil.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:site_name" content="Play">
+<meta property="og:title" content="Spin Johnny Spin">
+<meta property="og:description" content="Corre alrededor de un planeta que encoge sin parar. Un juego infinito en pixel art, para ordenador y móvil.">
+<meta property="og:url" content="https://play.mcbridge.pro/spinjohnnyspin">
+<meta property="og:image" content="https://play.mcbridge.pro/spinjohnnyspin/og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Johnny salta sobre un pequeño planeta hacia una caja sorpresa mientras cae un meteorito">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+/* Letras incluidas en la página (licencia OFL), para no pedirlas a Google */
+@font-face{font-family:'Pixelify Sans';font-weight:400 700;src:url(data:font/woff2;base64,@PIXELIFY@) format('woff2')}
+@font-face{font-family:'Press Start 2P';src:url(data:font/woff2;base64,@PRESSSTART@) format('woff2')}
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#1d1b3a;--paper:#fff;--sun:#ffd23f}
+html,body{height:100%;margin:0}
+body{background:#28267a;color:var(--paper);font:500 18px/1.4 "Pixelify Sans",ui-monospace,monospace;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;left:0;top:0;image-rendering:pixelated;touch-action:none;display:block}
+header{position:fixed;inset:0 0 auto;padding:14px 16px;display:flex;align-items:center;gap:10px;pointer-events:none}
+/* Cifras: en Pixelify Sans el 5 y la S se confunden */
+#time,#toast,#panel p,#ver{font-family:"Press Start 2P",ui-monospace,monospace;font-weight:400}
+/* Abajo, para no tapar a Johnny cuando el planeta es pequeño; los de las cajas, arriba */
+#toast{position:fixed;inset:auto 16px 7%;text-align:center;white-space:pre-line;pointer-events:none;font-size:clamp(14px,2.6vmin,22px);line-height:1.8;color:var(--sun)}
+#toast.top{inset:62px 16px auto}
+#hearts{display:flex;gap:5px;flex:1}
+#hearts svg{width:30px;height:27px}
+#hearts .off path{fill:#1d1b3a88}
+#hearts .new{animation:won .5s ease-in-out 4}
+@keyframes won{50%{transform:scale(1.7);filter:brightness(1.5)}}
+#time{font-size:24px;line-height:1}
+#tools{flex:1;display:flex;justify-content:flex-end;gap:8px}
+button,#home{font:inherit;color:var(--ink);background:var(--paper);border:3px solid var(--ink);min-width:44px;height:44px;padding:0 12px;cursor:pointer;pointer-events:auto;box-shadow:0 4px 0 var(--ink)}
+button:active,#home:active{transform:translateY(4px);box-shadow:none}
+button:focus-visible,#home:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+#tools svg{display:block;width:20px;height:20px}
+#time,#toast,h1,#panel p,#ver{text-shadow:2px 0 var(--ink),-2px 0 var(--ink),0 2px var(--ink),0 -2px var(--ink),2px 2px var(--ink),-2px 2px var(--ink),2px -2px var(--ink),-2px -2px var(--ink),0 5px var(--ink)}
+#panel{position:fixed;inset:12% 16px auto;text-align:center;pointer-events:none}
+h1{font-weight:700;font-size:clamp(42px,10vmin,84px);line-height:1;margin:0 0 12px}
+#panel p{text-wrap:balance;margin:0 0 8px;font-size:clamp(14px,2.2vmin,18px);line-height:1.7}
+#go{background:var(--sun);font-size:20px;font-weight:700;height:52px;padding:0 24px;margin-top:14px}
+#ver{position:fixed;right:16px;bottom:14px;font-size:12px;pointer-events:none}
+#foot{position:fixed;inset:auto 16px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;pointer-events:none}
+#home{display:flex;align-items:center;font-size:17px;text-decoration:none}
+#legal{display:flex;gap:4px;pointer-events:auto}
+#legal a{display:flex;align-items:center;min-height:44px;padding:0 8px;color:#fff;font-size:16px;text-underline-offset:4px;text-decoration-thickness:1px;text-shadow:0 2px var(--ink),0 -2px var(--ink),2px 0 var(--ink),-2px 0 var(--ink)}
+#legal a:focus-visible{outline:3px solid var(--sun)}
+[hidden]{display:none!important}
+@media(max-height:460px){#panel{top:8%}h1{font-size:38px;margin-bottom:6px}#panel p{margin-bottom:2px}#toast{line-height:1.5}#go{height:44px;margin-top:8px}}
+@media(max-width:500px){#legal{order:1;width:100%;justify-content:center}#time{font-size:18px}}
+@media(prefers-reduced-motion:reduce){#hearts .new{animation:none}}
+</style></head><body>
+<canvas id="c" aria-label="Johnny corre sobre un planeta que gira y encoge"></canvas>
+<header>
+  <div id="hearts" role="img"></div>
+  <div id="time" hidden>0:00.0</div>
+  <div id="tools">
+    <button id="pause" aria-label="Pausa (P)" title="Pausa (P)" hidden><svg viewBox="0 0 10 10"><path d="M1 1h3v8H1zM6 1h3v8H6z" fill="#1d1b3a"/></svg></button>
+    <button id="song" aria-label="Música (N)" title="Música (N)" aria-pressed="false"></button>
+    <button id="mute" aria-label="Sonido (M)" title="Sonido (M)" aria-pressed="true"></button>
+  </div>
+</header>
+<div id="panel"><h1 id="title">Spin Johnny Spin</h1><p id="msg"></p><p id="msg2" role="status"></p><button id="go">Espacio para jugar</button></div>
+<div id="toast" role="status" hidden></div>
+<div id="foot"><a id="home" href="https://play.mcbridge.pro/">Volver a Play</a><nav id="legal" aria-label="Información legal"><a href="https://play.mcbridge.pro/privacidad">Privacidad</a><a href="https://play.mcbridge.pro/aviso-legal">Aviso legal</a></nav></div>
+<div id="ver"></div>
+<script>
+{
+const VERSION = '0.8';
+/* ---------- Ajustes del juego: toca aquí para cambiar la dificultad ---------- */
+const LIVES = 3;
+const SPEED = 100, FASTER = 10, TOP_SPEED = 130;  // píxeles por segundo: al empezar, lo que suma cada planeta y el máximo
+const QUICKER = .07, TOP_TEMPO = 1.7;             // al llegar al máximo, todo el juego se acelera en cada planeta, también los saltos
+const SIZES = [250, 170, 105, 62];                // tamaños (radio) del planeta; con el último se ve entero
+const SHRINK_EVERY = 10;                          // segundos entre un encogimiento y el siguiente
+const CAPS = [14, 11, 8, 5];                       // obstáculos como máximo con cada tamaño, contando los brotes
+const LAST_LAPS = 2;                              // vueltas con el planeta entero a la vista
+const SPROUTS = 3;                                // brotes nuevos después de cada temblor
+const TALL_FROM = 140;                            // los obstáculos altos solo salen con este radio o más
+const METEOR_EVERY = [6, 10], METEOR_FALL = 1.4;  // segundos entre meteoritos y segundos de aviso antes de caer
+const POWER_TIME = 10;                            // segundos que dura el efecto de una caja sorpresa
+const BOX_LAPS = [0, 1, 2];                       // tamaños en los que sale una caja: tres por mundo
+const GRAVITY = 900, JUMP = 330, TAP = .64;       // salto completo, unos 60 px; con un toque corto, unos 24
+const SUPER = 1.35;                               // cuánto más fuerte es el supersalto
+const BOUNCE = 140;                               // rebote al pisar algo blando; si mantienes pulsado, es un salto completo
+const COYOTE = .09, BUFFER = .12;                 // margen para saltar un pelín tarde o pronto
+const SAFE = 1.6;                                 // segundos sin choques después de perder una vida
+const POWERS = {
+  jump:{say:'¡Supersalto!', color:'#8dff7f', lasts:true},
+  twice:{say:'¡Doble salto!', color:'#ff8fc0', lasts:true},
+  spin:{say:'¡Al revés!', color:'#ffd23f', lasts:true},
+  life:{say:'¡Vida extra!'}
+};
+
+const $ = id => document.getElementById(id);
+const cv = $('c'), g = cv.getContext('2d');
+const TAU = Math.PI * 2;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const mod = (a, n) => ((a % n) + n) % n;
+const near = a => mod(a + Math.PI, TAU) - Math.PI;      // ángulo entre -π y π
+const ease = t => t * t * (3 - 2 * t);
+const mix = (a, b, f) => a.map((v, i) => Math.round(v + (b[i] - v) * f));
+const css = c => `rgb(${c})`;
+const TOUCH = matchMedia('(pointer: coarse)').matches;
+const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W = 400, H = 216, unit = 3;                         // unit: píxeles de pantalla por píxel del juego
+function resize() {
+  const d = devicePixelRatio || 1, w = innerWidth * d, h = innerHeight * d;
+  const k = Math.max(1, Math.floor(Math.min(h / 214, w / (w < h ? 160 : 256))));
+  W = Math.ceil(w / k); H = Math.ceil(h / k); unit = k / d;
+  cv.width = W; cv.height = H; cv.style.width = W * unit + 'px'; cv.style.height = H * unit + 'px';
+}
+resize();
+
+/* ---------- Johnny: los mismos dibujos que en Run Johnny Run ---------- */
+const INK = '#1d1b3a';
+const COL = {h:'#5a2d1a', b:'#ff4d6d', s:'#ffc89b', e:INK, m:'#c25b4a', y:'#ffd23f', Y:'#f0a020', n:'#2f4bbd', w:'#ffffff', r:'#ff4d6d', c:'#e0283c', C:'#a81a34'};
+const BODY = ['....hhhhhh....','...hhhhhhhh...','..hhhhhhhhhh..','..bbbbbbbbbb..','..hhssssesse..','..hsssssesse..','...ssssssssss.','...sssssmms...','....ssssss....','...ccccccc....','..Ccccccccc...','...Cccwwwc....','...CCcwwwc....'];
+const POSES = {
+  run0:{sleeves:[[1,10],[10,11]], legs:['..nnnnnnnnn...','.sss....sss...','ssw......ssw..','rr........wrr.','r..........rr.'], arms:[[0,11],[1,11],[1,10],[10,11],[11,11],[12,10]]},
+  run1:{sleeves:[[5,11]], legs:['...nnnnnn.....','....ssss......','...rsswss.....','...rr.wss.....','......rrrr....'], arms:[[5,11],[6,11],[7,12],[8,12]]},
+  run2:{sleeves:[[3,11],[9,11]], legs:['..nnnnnnnn....','.sss...sss....','.ssw....ssw...','.rr......wr...','.r.......rrr..'], arms:[[3,11],[2,12],[9,11],[10,12],[11,11]]},
+  run3:{sleeves:[[5,11]], legs:['...nnnnnnn....','....ss.sss....','....ss..ss....','....ww.rr.....','....rrr.......'], arms:[[5,11],[6,12],[7,12],[8,11]]},
+  jump:{sleeves:[[1,10],[11,10]], legs:['..nnnnnnnnnn..','.sss.....sss..','.ssw......ww..','.rr.......rrr.','.r............'], arms:[[1,10],[0,9],[0,8],[11,10],[12,9],[12,8]]},
+  fall:{sleeves:[[1,9],[11,9]], legs:['...nnnnnnnn...','...ss....ss...','..ss.....sss..','..ww......ww..','..rrr.....rrr.'], arms:[[1,9],[0,8],[0,7],[0,6],[11,9],[13,8],[12,8],[13,7]]}
+};
+// En Navidad es Papá Noel. Tiene dos filas más, por el gorro.
+const SANTA = ['...jjjjj......','..jjjjjjjj....','.wwjjjjjjjj...','.wwjjjjjjjj...','..wwwwwwwwwww.','..wwwwwwwwwww.','..wwssssesse..','..wsssssesse..','...wwssssssss.','...wwwwwwwww..','....wwwwwww...','...jjwwwwwj...','..jjjjwwwjj...','...eeeeyyee...','...jjjjjjjj...'];
+const RED = {...COL, j:'#e0283c', n:'#e0283c', s:'#b81c30', r:INK};
+// En la nave, Johnny es un extraterrestre: dos antenas, tres ojos y la cinta de siempre.
+const ALIEN = ['..y........y..', '...a......a...', '...aaaaaaaa...', '..aaaaaaaaaa..', '..aaaaaaaaaa..', '..bbbbbbbbbb..', '..AawwawwawwA.', '..AawewweaweA.', '..Aaaaaaaaaaa.', '...aaaeeeeaa..', '....aaaaaaa...', '...AayyyyaA...', '..AaayyyyaA...', '...AayyyyaA...', '...AAaaaaaA...'];
+const TEAL = {...COL, a:'#35c9b4', A:'#1f8f8a', n:'#1f8f8a', s:'#35c9b4', w:'#35c9b4', r:'#1f8f8a'};
+function figure(body, legs, arms, arm, legCol, sleeves = []) {
+  const rows = [...body, ...legs].map(r => [...r]), up = body.length - BODY.length;
+  for (const [x, y] of arms) rows[y + up][x] = arm;
+  for (const [x, y] of sleeves) rows[y + up][x] = 'c';
+  const c = document.createElement('canvas'); c.width = 16; c.height = rows.length + 2;
+  const q = c.getContext('2d'), each = f => rows.forEach((r, y) => r.forEach((v, x) => { if (v !== '.') f(v, x, y); }));
+  q.fillStyle = INK; each((v, x, y) => { q.fillRect(x, y + 1, 3, 1); q.fillRect(x + 1, y, 1, 3); });
+  each((v, x, y) => { q.fillStyle = (y < body.length ? {...COL, j:RED.j, a:TEAL.a, A:TEAL.A} : legCol)[v]; q.fillRect(x + 1, y + 1, 1, 1); });
+  return c;
+}
+const SPR = {}, SPR_AS = {santa:{}, alien:{}};
+for (const [name, p] of Object.entries(POSES)) {
+  SPR[name] = figure(BODY, p.legs, p.arms, 's', COL, p.sleeves);
+  SPR_AS.santa[name] = figure(SANTA, p.legs, p.arms, 'j', RED);
+  SPR_AS.alien[name] = figure(ALIEN, p.legs, p.arms, 'a', TEAL);
+}
+
+/* ---------- Dibujos ---------- */
+const PAL = {k:INK, w:'#ffffff', r:'#ff4d6d', o:'#ff8a2e', y:'#ffd23f', Y:'#c98a1c', g:'#4fc96a', G:'#23804b', b:'#3f8fe0', p:'#ff8fc0', s:'#b7c3d4', S:'#74819a', t:'#f2d08a', T:'#c08a48', c:'#a8ecff', C:'#4fb8e6', e:'#8a758c', E:'#54425c', v:'#a45cf0', V:'#6d35b8', n:'#2f4bbd', f:'#ffc89b'};
+function paint(rows, pal = PAL) {
+  const c = document.createElement('canvas'); c.width = rows[0].length + 2; c.height = rows.length + 2;
+  const q = c.getContext('2d'), dots = f => rows.forEach((l, y) => [...l].forEach((v, x) => { if (v !== '.') f(v, x + 1, y + 1); }));
+  q.fillStyle = INK; dots((v, x, y) => { q.fillRect(x - 1, y, 3, 1); q.fillRect(x, y - 1, 1, 3); });
+  dots((v, x, y) => { q.fillStyle = pal[v]; q.fillRect(x, y, 1, 1); });
+  return c;
+}
+const ROWS = {
+  thorn:['......s......','......s......','..s..sws..s..','..s..svs..s..','..sv.svs.vs..','..svvvvvvvs..','s..vVvvvVv..s','ss.vvvvvvv.ss','.svvVvvvVvvs.','..vvvvvvvvv..','...VVVVVVV...'],
+  tall:['......s......','.....sws.....','.....svs.....','..s..svs.....','..s..vvv..s..','..sv.vVv..s..','..svvvvv.vs..','....vvvvvvs..','.....vVvv....','.....vvv.....','.....vVv.....','.....vvv..s..','..s..vvvv.s..','..svvvVv.....','s....vvv.....','ss...vvv...s.','.sv..vVv..ss.','..vvvvvv.vs..','...vvvvvvv...','.....vVvv....','.....vvv.....','....vvvvv....','...vvVvVvv...','..vvvvvvvvv..','...VVVVVVV...'],
+  jelly:['.....ccc.....','...ccccccc...','..cwwcccccc..','.cwwcccccccc.','.cwcccccccccc','ccckccckccccc','ccckccckccccc','ccccccccccccC','ccccckkccccCC','ccccccccccCCC','.CCCCCCCCCCC.'],
+  flat:['..ccccccccc..','cccwwcccccccc','CCCCCCCCCCCCC'],
+  snail:['......oooo.....','.....oYYYYo....','.k..oYooooYo...','.kg.oYoYYoYo...','ggg.oYYoYoYo...','gkg.oYYooYYo...','gggggooooooggg.','ggggggggggggggg'],
+  sprout:['.g...g.','gGg.gGg','.gGgGg.','..gGg..','...g...','.TTTTT.'],
+  crack:['..k......k.....k...','.k.kk..kk.kk..k.k..','k....kk.....kk...k.'],
+  hole:['nnnnnnnnnnnnnnnnnnnnnnn','.nnnnnnnnnnnnnnnnnnnnn.','.bbCbbbbbCCbbbbbbCbbbb.','..bbbbbbbbbbbbbbbbbbb..','..bbbbCCbbbbbbCbbbbbb..','...bbbbbbbbbbbbbbbbb...','....nnnbbbbbbbbnnnn....'],
+  gum:['....rrrrrrr....','..rrwwrrrrrrr..','.rrwrrrrrrrrrr.','.rrrrrrrrrrrrr.','rrrrrrrrrrrrrro','.oorrrrrrrrooo.','..ooooooooooo..','.rrrrrrrrrrrrr.','oorrrrrrrrrrroo'],
+  vent:['...oo...oo...','..eoooyoooE..','.eeEoyyyoEEE.','eeeEEEEEEEEEE'],
+  fire:['.....o.....','....oo.....','....oro..o.','.o..rooo.o.','.oo.ooyoro.','.orooyyooo.','..ooyyyyor.','.rooywyyoo.','.ooyywwyoo.','.ooywwwyor.','..oywwwyo..'],
+  ball:['....wwwww....','..wwwwwwwww..','.wwwwwwwcwww.','.wwcwwwwwwww.','wwwwwwwwwwwcw','wwwwwwwwwwwcc','wwwcwwwwwwwcc','wwwwwwwwwwccc','wwwwwwwwwcccc','.wwwwcwwcccc.','.cwwwwccccccC','..ccccccccc..','....CCCCC....'],
+  crater:['......r..o........','..e..ororyo...e...','.eeE.oryyoo..eeE..','eeeEEoyyyyoEEeeEE.','eEEEEEooooEEEEEEEE'],
+  meteor:['...eeeee...','..eeeeEEe..','.eeEEeeeEE.','eeeEEeeeeEE','eeeeeeEEeEE','eEeeeeEEEEE','oeeeEeeeEEo','.oeeeeeEEo.','..ooyyyoo..','...ooooo...'],
+  slab:['tttttttttt','ttTtttttTt','TbbTrrTggT','TTTTTTTTTT','ETTTETTTTE','.EEEEEEEE.'],
+  flag:['kwkwkww.','wkwkwkw.','kwkwkww.','wkwkwkw.','s.......','s.......','s.......','s.......','s.......','s.......','s.......','s.......']
+};
+const BOX = paint(['..yyy....yyy..','..y.yy..yy.y..','...yyyyyyyy...','vvvvvvyyvvvvvv','vvvvvvyyvvvvvv','VVVVVVYYVVVVVV','.vwvvvyyvvvvv.','.vwvvvyyvvvvV.','.yyyyyyyyyyyy.','.vvvvvyyvvvvV.','.vvvvvyyvvvvV.','.vvvvvyyvvvVV.','.VVVVVYYVVVVV.']);
+const ART = {jelly:paint(ROWS.jelly), flat:paint(ROWS.flat), snail:paint(ROWS.snail), sprout:paint(ROWS.sprout, {...PAL, g:'#d6ff7a', G:'#5fd04a', T:'#8a4a34'}), flag:paint(ROWS.flag), ...Object.fromEntries(['crack', 'hole', 'gum', 'vent', 'fire', 'ball', 'slab', 'crater', 'meteor'].map(k => [k, paint(ROWS[k])]))};
+// half: medio ancho de choque; high: alto; soft: se puede pisar. crater lo dejan los meteoritos.
+const KIND = {thorn:{half:5, high:9}, tall:{half:4, high:23}, jelly:{half:6, high:10, soft:true}, snail:{half:6, high:8, soft:true},
+  ball:{half:6, high:11, soft:true}, hole:{half:5, high:2}, crater:{half:6, high:5}, gum:{half:7, high:9}, get pest() { return {half:4, high:S.toR < TALL_FROM ? 13 : 21}; }, get vent() { return {half:4, high:S.toR < TALL_FROM ? 13 : 23}; }};
+
+// Un bicho por mundo: sale del suelo, asoma un rato y se vuelve a esconder. No se puede pisar.
+const PEST = {
+  pradera:['....yyyyy....','..yyyYyYyyy..','.yyoooooooyy.','.yoowkokwooy.','yyookkokkooyy','yYoooooooooYy','yyowkwkwkwoyy','.yokkkkkkkoy.','.yywkwkwkwyy.','..yyyoooyyy..','....yygyy....','.....gGg.....','.gg..gG......','.ggg.gGg..gg.','..gGggG..ggg.','....ggGggGg..','.....gGgg....','.....gG......','.....gGg.....','.....gG......','....ggGg.....','....gGGg.....'],
+  navidad:['....kkkkk....','....krrrk....','....kkkkk....','..kkkkkkkkk..','...wwwwwww...','..wwkwwwkww..','..wwwwwwwww..','..wwwoooooo..','..wwwwwwwws..','..wkwkwkwks..','...wwwwwss...','..rrrrrrrrr..','T..wwwwwrr..T','.TwwwwwwrrsT.','..TwwkwwrsT..','.wwwwwwwwwss.','.wwwwkwwwwss.','.wwwwwwwwwss.','.wwwwkwwwwss.','.wwwwwwwwsss.','..wwwwwwsss..','...wwwssss...'],
+  egipto:['.....ttt.....','....tttttT...','..bbtkttkTbb.','.bttttttttTb.','bbttttttttTbb','btyttrrrttyTb','bbttwrrrwtTbb','btyttrrrttyTb','bbttttrtttTbb','.btyttrttyTb.','.bbttttttTbb.','..bbyyyyTbb..','...btttTTb...','....yyyyT....','....tttTT....','....yyyyT....','.....tttTT...','.....yyyyT...','.....tttTT...','....yyyyT....','...tttTT.....','...yyyyT.....'],
+  hielo:['......w......','......w......','.....wc......','......wc.....','.....wc......','......wc.....','.....wwc.....','...bbbbbbb...','..bbbbbbbbb..','.bbkbbbbbkbb.','.bbkbbbbbkbn.','.bbbbbbbbbbn.','.bwwwwwwwwwn.','.bwkwkwkwkwn.','.bwwwwwwwwwn.','.bbwwwwwwwbn.','nbbwwwwwwwbnn','nnbwwwwwwwbnn','n.bwwwwwwwn.n','..bwwwwwwwn..','..bbwwwwwnn..','..bbwwwwwnn..'],
+  caramelo:['....vvvvv....','..vvwwwwwvv..','.vwwvvvvvwwv.','.vwvkkvkkvwv.','vwvvkwvkwvvwv','vwvvvvvvvvvwv','vwvwkwkwkwvwv','vwvkkkkkkkvwv','.vwwkwkwkwwv.','.vvwwvvvwwvv.','..vvwwwwwvv..','....vvvvv....','.....wws.....','.....pps.....','.....wws.....','.....pps.....','.....wws.....','.....pps.....','.....wws.....','.....pps.....','.....wws.....','.....pps.....'],
+  volcan:['...y.....y...','...yo...oy...','...ooooooo...','..oooooooor..','.oowwooowwor.','.oowkooowkor.','.ooooooooorr.','.okwkwkwkwor.','.okkkkkkkkor.','.owkwkwkwkor.','..ooooooorr..','...yyyyyyr...','...oooooor...','....ooooor...','....yyyyyr...','....ooooor...','...oooooor...','...yyyyyyr...','...oooooor...','....ooooor...','....yyyyyr...','....ooooor...'],
+  nave:['....ggggg....','..ggggggggg..','.gggwwwwwggG.','.ggwwwwwwwgG.','ggwwwrrrwwwgG','ggwwrkkkrwwgG','ggwwrkkkrwwgG','ggwwwrrrwwwgG','.ggwwwwwwwgG.','.gggwwwwwggG.','..gggggggGG..','...ggggggG...','.g..gpgpG..g.','.gg.ggggG.gg.','..ggggpgGgg..','...ggggggG...','....gpggG....','....ggggG....','....gpgpG....','....ggggG....','...ggpggGG...','...gggggGG...']
+};
+const NEST = ['...TT...TT...','.TTtTTTTTtTT.','TTTTTTTTTTTTT'];
+
+/* ---------- Mundos ---------- */
+// pixel: color del suelo en cada punto (x, profundidad), igual que las islas de Run. core: capas hasta el centro.
+// thorns: colores de los pinchos. deco: adornos bajitos, para que no se confundan con obstáculos.
+const DECO = {
+  pebble:c => [[`.${c[0]}.`, c[0] + c[0] + c[1]], [`${c[0]}${c[1]}`], [`.${c[0]}${c[0]}..`, `${c[0]}${c[0]}${c[0]}${c[1]}${c[1]}`]]
+};
+const WORLDS = [
+  {id:'pradera', name:'Pradera', nest:{T:'#8a4530', t:'#d98a55'}, sky:[[40,44,120],[112,92,190],'#ffb36b','#d9804a'], moon:['#ff8fc0','#c25b94'], edge:'#62d26f', core:[[150,78,48],[128,64,46],[106,52,46],[88,44,48]], thorns:{},
+    pixel:(x, y, d) => y < 1 ? '#b6f27c' : y < 3 ? '#62d26f' : y < 4 + [0, 1, 2, 2, 1, 0][x % 6] ? '#2f9e5b' : (x * 5 + y * 11) % 47 < 2 ? '#d98a55' : y >= Math.max(5, d - 5) ? '#8a4530' : '#b5653a',
+    deco:[['g....', 'g.g..', 'g.g.g'], ['.w.', 'wyw', '.w.', '.g.', '.g.'], ['.p.', 'pyp', '.p.', '.g.', '.g.'], ['.G.', 'GgG']]},
+  {id:'navidad', name:'Navidad', as:'santa', balls:true, rule:'Ruedan bolas de nieve', nest:{T:'#b7c3d4', t:'#ffffff'}, sky:[[20,26,78],[86,112,186],'#fff3c9','#e8c98a'], moon:['#ff8fc0','#c25b94'], edge:'#eef6ff', core:[[35,112,90],[27,90,74],[22,70,62],[120,40,58]], thorns:{v:'#2f9e5b', V:'#174a3a', s:'#d8ffe0', w:'#ff4d6d'}, air:['#ffffff', 30],
+    pixel:(x, y, d) => { const c = 9 + Math.round(1.6 * Math.sin(x * .42)); return y < 1 ? '#ffffff' : y < 4 + [0, 1, 2, 1, 0, 0, 1][x % 7] ? '#eef6ff' : y === c && x % 5 === 0 ? ['#ffd23f', '#ff4d6d', '#5ce1ff'][(x / 5 | 0) % 3] : y === c - 1 ? '#123f33' : y > d - 3 ? '#174a3a' : (x * 7 + y * 11) % 37 < 2 ? '#3f9a6e' : '#23705a'; },
+    deco:[['...y...', '...g...', '..ggG..', '.grggG.', '...T...'], ['.ww.', 'wwww'], ['y.y', 'ryr', 'ryr'], ['.w..', 'wwww']]},
+  {id:'egipto', name:'Egipto', slabs:true, rule:'Súbete a las losas', nest:{T:'#b17a3a', t:'#fff3c9'}, sky:[[58,34,98],[236,148,96],'#fff3c9','#e3b86c'], moon:['#7fd6e8','#4a9fc0'], edge:'#f2d08a', core:[[196,140,78],[170,114,66],[142,90,60],[112,68,56]], thorns:{v:'#4fa35a', V:'#23704b', s:'#f2ffd8', w:'#ff8fc0'},
+    pixel:(x, y) => { if (y < 1) return '#fff3c9'; if (y < 5) return y > 1 && y < 4 && x % 10 > 2 && x % 10 < 6 ? ['#2f7fbf', '#d9483b', '#2f9e7b'][(x / 10 | 0) % 3] : y === 4 ? '#b17a3a' : '#f2d08a'; const k = (y - 5) / 5 | 0; return (y - 5) % 5 === 4 || (x + k * 7) % 14 === 0 ? '#b17a3a' : '#e3b86c'; },
+    deco:DECO.pebble('tT')},
+  {id:'hielo', name:'Hielo', own:'hole', rule:'Las grietas se abren', nest:{T:'#4fb8e6', t:'#eaffff'}, sky:[[18,34,92],[84,176,206],'#eef6ff','#a9c8e8'], moon:['#b48cf0','#7d5cc0'], edge:'#d8f6ff', core:[[98,178,222],[74,146,200],[56,114,176],[44,86,148]], thorns:{v:'#3f6fd0', V:'#2b478f', s:'#eaffff', w:'#ffffff'}, jelly:{c:'#ffd23f', C:'#f0a020'}, air:['#ffffff', 26],
+    pixel:(x, y, d) => y < 3 + (x % 7 < 3) ? '#ffffff' : y > d - 3 ? '#3f9bd6' : (x + y) % 13 < 2 ? '#d8f6ff' : '#86d6f5',
+    deco:DECO.pebble('wc')},
+  {id:'caramelo', name:'Caramelo', own:'gum', rule:'Las gominolas te lanzan', nest:{T:'#b46a35', t:'#ffd9a0'}, sky:[[104,52,140],[250,150,186],'#fff0b8','#f0b566'], moon:['#8ff0d8','#4fb8a8'], edge:'#ff7fb6', core:[[214,142,84],[184,112,70],[150,84,62],[118,62,56]], thorns:{v:'#d8304a', V:'#8f1c3a', s:'#ffffff', w:'#ffd23f'},
+    pixel:(x, y) => y < 1 ? '#ffe3ef' : y < 5 + Math.round(2 + 2 * Math.sin(x * .5)) ? ((x * 7 + y * 13) % 29 < 2 ? ['#ffffff', '#ffd23f', '#5cd6e8'][x % 3] : '#ff7fb6') : (x + y) % 6 === 0 || (x - y + 60) % 6 === 0 ? '#b46a35' : '#f0b566',
+    deco:DECO.pebble('yo')},
+  {id:'volcan', name:'Volcán', own:'vent', rule:'Salta sobre el fuego', nest:{T:'#54425c', t:'#ff8a2e'}, sky:[[30,18,58],[136,48,84],'#7fd6e8','#4a9fc0'], moon:['#ffb36b','#d9804a'], edge:'#9c859c', core:[[84,66,92],[72,54,80],[96,44,50],[190,70,40]], thorns:{v:'#ff5a36', V:'#a82a2a', s:'#ffe08a', w:'#ffffff'}, air:['#ff9a3d', -24],
+    pixel:(x, y, d) => y < 1 ? '#d9c6d4' : y < 3 ? '#9c859c' : Math.abs((x + Math.round(3 * Math.sin(y * .8 + (x / 19 | 0)))) % 19 - 9) < 1.2 ? (y < 8 ? '#ffc23d' : '#ff7a2e') : y > d - 2 ? '#ff7a2e' : y > d - 6 ? '#54425c' : '#6f5a75',
+    deco:DECO.pebble('eE')},
+  {id:'nave', name:'Nave alien', as:'alien', light:true, rule:'Saltas más alto y más lento', nest:{T:'#74819a', t:'#c6f24e'}, sky:[[10,14,38],[28,92,98],'#c6f24e','#7fae3a'], moon:['#ff8fc0','#c25b94'], edge:'#8d9a96', core:[[70,82,102],[56,66,88],[44,52,74],[52,120,116]], thorns:{v:'#ff6b57', V:'#a83a4a', s:'#ffe9b0', w:'#ffffff'},
+    pixel:(x, y, d) => y < 1 ? '#cfd8d2' : y < 3 ? '#8d9a96' : y === 3 ? '#262b3d' : x % 30 > 21 ? (y > d - 3 ? '#ffb347' : x % 2 ? '#3a4256' : '#262b3d') : x % 30 === 0 || y === 9 ? '#262b3d' : y === 6 && x % 30 > 3 && x % 30 < 9 ? '#ff6b57' : '#566176',
+    deco:[['.o.', 'SSS'], ['c', 's'], ['sss', 'SSS']]}
+];
+for (const w of WORLDS) {
+  w.art = {...ART, pest:paint(PEST[w.id]), nest:paint(NEST, {...PAL, ...w.nest}), jelly:paint(ROWS.jelly, {...PAL, ...w.jelly}), thorn:paint(ROWS.thorn, {...PAL, ...w.thorns}), tall:paint(ROWS.tall, {...PAL, ...w.thorns})};
+  w.trim = w.deco.map(r => paint(r));
+}
+
+/* ---------- Planeta: una textura por mundo y tamaño, que se enrolla alrededor del centro ---------- */
+const CRUST = 15, skins = new Map();
+const tint = new Map(), probe = document.createElement('canvas').getContext('2d', {willReadFrequently:true});
+function rgba(color) {                                  // de color CSS al entero que usa ImageData
+  if (!tint.has(color)) { probe.fillStyle = color; probe.fillRect(0, 0, 1, 1); const [r, b, c] = probe.getImageData(0, 0, 1, 1).data; tint.set(color, (255 << 24 | c << 16 | b << 8 | r) >>> 0); }
+  return tint.get(color);
+}
+const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5; return s - Math.floor(s); };
+function skin(world, R) {
+  const key = world.id + R; if (skins.has(key)) return skins.get(key);
+  const n = Math.round(TAU * R / 60) * 60, px = new Uint32Array(n * R), cols = Math.ceil(n / 7);
+  for (let y = 0; y < CRUST; y++) for (let x = 0; x < n; x++) px[y * n + x] = rgba(world.pixel(x, y, 99));
+  for (let y = CRUST; y < R; y++) {
+    const c = world.core[Math.min(world.core.length - 1, (y - CRUST) / 20 | 0)], lit = rgba(css(mix(c, [255, 220, 170], .16))), plain = rgba(css(c)), row = y / 5 | 0, patches = y < R * .7;
+    for (let k = 0; k < cols; k++) px.fill(patches && hash(k, row) > .87 ? lit : plain, y * n + k * 7, y * n + Math.min(n, k * 7 + 7));
+  }
+  const s = {n, px}; skins.set(key, s); if (skins.size > 12) skins.delete(skins.keys().next().value);
+  return s;
+}
+// Para cada píxel de pantalla, qué ángulo y qué profundidad le toca. Solo se rehace si cambia el tamaño o el sitio.
+const globe = {key:'', c:document.createElement('canvas')};
+function drawGlobe(cx, gy, R) {
+  const s = skin(S.world, S.skinR), key = [W, H, cx, gy, R, s.n, S.world.id].join(), cy = gy + R;
+  if (globe.key !== key) {
+    const y0 = clamp(gy - 1, 0, H), x0 = clamp(cx - R - 2, 0, W), x1 = clamp(cx + R + 2, 0, W), y1 = clamp(cy + R + 2, 0, H);
+    const w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0);
+    if (globe.w !== w || globe.h !== h) { globe.c.width = w; globe.c.height = h; globe.q = globe.c.getContext('2d'); globe.im = globe.q.createImageData(w, h); globe.out = new Uint32Array(globe.im.data.buffer); globe.at = new Int32Array(w * h); globe.row = new Int32Array(w * h); }
+    Object.assign(globe, {key, x0, y0, w, h}); const ink = rgba(INK);
+    for (let i = 0, y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++, i++) {
+      const dx = x + .5 - cx, dy = y + .5 - cy, r = Math.sqrt(dx * dx + dy * dy);
+      if (r > R) { globe.row[i] = -1; globe.out[i] = r <= R + 1 ? ink : 0; continue; }
+      globe.row[i] = Math.min(S.skinR - 1, R - r | 0) * s.n;
+      globe.at[i] = (Math.atan2(dx, -dy) / TAU + 1) * s.n;
+    }
+  }
+  const {row, at, out} = globe, n = s.n, px = s.px, shift = Math.floor(mod(S.phi, TAU) / TAU * n);
+  for (let i = 0; i < row.length; i++) if (row[i] >= 0) out[i] = px[row[i] + (at[i] + shift) % n];
+  globe.q.putImageData(globe.im, 0, 0); g.drawImage(globe.c, globe.x0, globe.y0);
+}
+
+/* ---------- Estado ---------- */
+let best = 0; try { best = +localStorage.getItem('sjs-best') || 0; } catch {}
+// phi: punto del planeta que está bajo Johnny. lap: etapa del mundo (un tamaño, o una vuelta con el planeta entero).
+// since: segundos en esta etapa. spun: lo girado en esta etapa. dir: 1, o -1 con «¡Al revés!».
+const S = {mode:'menu', t:0, clock:0, world:WORLDS[0], bag:[], planet:0, phi:0, spun:0, since:0, lap:0, dir:1, R:SIZES[0], fromR:SIZES[0], toR:SIZES[0], skinR:SIZES[0], quake:0, side:0,
+  things:[], trim:[], boxes:[], slabs:[], ball:null, ballAt:0, meteor:null, meteorAt:0, warned:false, gifts:[], power:'', powT:0, lives:LIVES, y:0, vy:0, ground:true, air:0, buf:0, hold:false, extra:false, safe:0, slow:0, leap:0, flung:false, jolt:0, step:0, squash:0, bits:[], junk:[], toast:0, wait:0, dist:0};
+const pull = () => GRAVITY * (S.world.light ? .6 : 1);  // en la nave se cae más despacio
+const kick = () => JUMP * (S.world.light ? .88 : 1);
+const hop = () => 2 * kick() * TAP / pull();            // segundos en el aire con un toque corto
+const cruise = () => Math.min(TOP_SPEED, SPEED + FASTER * S.planet);
+const speed = () => cruise() * (1 - .45 * S.slow);
+const tempo = () => S.mode === 'play' ? Math.min(TOP_TEMPO, 1 + QUICKER * Math.max(0, S.planet - (TOP_SPEED - SPEED) / FASTER)) : 1;
+const effort = () => clamp(S.planet / 5, 0, 1);
+const leapUp = () => kick() * (!S.hold ? TAP : S.power === 'jump' ? (S.world.light ? 1.2 : SUPER) : 1); // el toque corto no cambia con el supersalto
+const size = lap => SIZES[Math.min(lap, SIZES.length - 1)], cap = lap => CAPS[Math.min(lap, CAPS.length - 1)];
+const LAPS = SIZES.length - 1 + LAST_LAPS, whole = () => S.lap >= SIZES.length - 1;
+// Lo que queda por girar hasta el próximo encogimiento o, con el planeta entero, hasta completar la vuelta.
+const left = () => whole() ? TAU - S.spun : (SHRINK_EVERY - S.since) * tempo() * cruise() / S.toR;
+// Dónde se dibuja el planeta: con el tamaño final, centrado y entero; con los demás, asoma por abajo.
+function view() {
+  const t = (S.R - 62) / 188, end = clamp((H - 124) / 2 + 16, 80, Math.max(80, H - 134)), across = .5 - .2 * t * S.side;
+  let gy = Math.round(end + (H * .66 - end) * t), cx = Math.round(W * across);
+  if (S.leap > 0) { const k = S.leap / LEAP; gy += Math.round((k > .5 ? ease((1 - k) * 2) : ease(k * 2)) * H); }
+  if (!S.leap) gy += Math.max(0, Math.round(S.y + 22 - gy)); // en los saltos muy altos la cámara sube con Johnny
+  if (S.quake > 0 && !CALM) { cx += Math.round(Math.sin(S.clock * 71) * 2 * S.quake); gy += Math.round(Math.sin(S.clock * 93) * 2 * S.quake); }
+  if (S.jolt > 0 && !CALM) gy += Math.round(Math.sin(S.clock * 80) * 5 * S.jolt);
+  return {cx, gy};
+}
+// Ángulo a partir del cual el suelo queda fuera de la pantalla.
+function horizon(R = S.toR) {
+  const down = Math.acos(clamp(1 - H * .4 / R, -1, 1)), wide = Math.asin(clamp(W * .72 / R, 0, 1));
+  return Math.min(down, wide >= 1.57 ? Math.PI : wide) + .08;
+}
+const LEAP = 1.7, QUAKE = .9;
+
+/* ---------- Obstáculos ---------- */
+// Distancia mínima entre dos obstáculos para que siempre haya sitio donde caer y volver a saltar.
+function room(a, b) {
+  const v = cruise(), has = f => f(KIND[a.kind]) || f(KIND[b.kind]);
+  return v * hop() + 20 + (has(k => k.high > 13) ? v * hop() * .28 + 6 : 0) + (has(k => k.soft) ? 6 : 0);
+}
+const ahead = p => mod((p.phi - S.phi) * S.dir, TAU);     // cuánto falta para llegar, en ángulo
+function choose() {
+  const wild = S.planet > 0 || S.lap > 1, r = Math.random();
+  if (S.world.own && Math.random() < .34) return S.world.own;   // lo propio de cada mundo
+  if (Math.random() < .24) return 'pest';
+  if (r < .42) return 'jelly';
+  if (wild && r < .56) return 'snail';
+  if (wild && r < .7 && S.toR >= TALL_FROM && size(S.lap + 1) >= TALL_FROM) return 'tall';
+  return 'thorn';
+}
+function plant(sprout, from, to) {
+  for (let i = 0; i < 40; i++) {
+    const p = {kind:choose(), phi:mod(S.phi + S.dir * rnd(from, to), TAU), sprout, seen:false, born:S.clock, walk:rnd(0, TAU)};
+    if (S.things.every(q => Math.abs(near(q.phi - p.phi)) * S.toR >= room(p, q))) { S.things.push(p); return true; }
+  }
+  // Si al azar no cabe, se prueba en el centro del hueco más ancho.
+  let top = null;
+  for (let a = from; a < to; a += .05) { const phi = mod(S.phi + S.dir * a, TAU), free = Math.min(9, ...S.things.map(q => Math.abs(near(q.phi - phi)))); if (!top || free > top.free) top = {phi, free}; }
+  const p = {kind:'thorn', phi:top.phi, sprout, seen:false, born:S.clock, walk:0};
+  if (!S.things.every(q => Math.abs(near(q.phi - p.phi)) * S.toR >= room(p, q))) return false;
+  S.things.push(p); return true;
+}
+function plantAway(n) {
+  const v = horizon(), [a, b] = v < 2.6 ? [v, TAU - v] : [1, TAU - 1];
+  for (let i = 0; i < n && S.things.length < cap(S.lap); i++) plant(true, a, b);
+}
+const spot = (phi, y = 0) => { const {cx, gy} = view(), a = near(phi - S.phi), r = S.R + y; return {x:cx + Math.sin(a) * r, y:gy + S.R - Math.cos(a) * r, a}; };
+function fling(p) {                                      // sale despedido al espacio
+  S.things.splice(S.things.indexOf(p), 1);
+  const s = spot(p.phi, 4); if (s.y > H + 20 || s.x < -20 || s.x > W + 20) return;
+  S.junk.push({im:p.sprout ? S.world.art.sprout : S.world.art[p.kind], x:s.x, y:s.y, a:s.a, vx:Math.sin(s.a) * 130 + rnd(-30, 30), vy:-Math.cos(s.a) * 130 - rnd(40, 90), w:rnd(-7, 7), life:1.6});
+}
+const clearAhead = secs => { for (const p of [...S.things]) if (ahead(p) * S.toR < cruise() * secs) fling(p); };
+// Al encoger, los obstáculos se juntan: el temblor aparta los que quedan demasiado cerca y lanza fuera los que no caben.
+function move(p, phi) { p.off = near(p.phi - phi); p.phi = mod(phi, TAU); }
+function squeeze() {
+  for (;;) {
+    const l = [...S.things].sort((a, b) => ahead(a) - ahead(b)), n = l.length; if (n < 2) return;
+    const gap = i => room(l[i], l[(i + 1) % n]) / S.toR, at = l.map(ahead), first = cruise() * 1.4 / S.toR;
+    for (let i = 1; i < n; i++) at[i] = Math.max(at[i], at[i - 1] + gap(i - 1));
+    at[n - 1] = Math.min(at[n - 1], TAU + at[0] - gap(n - 1));
+    for (let i = n - 2; i >= 0; i--) at[i] = Math.min(at[i], at[i + 1] - gap(i));
+    if (at[0] >= first * .85 && TAU + at[0] - at[n - 1] >= gap(n - 1) - 1e-6) { l.forEach((p, i) => move(p, S.phi + S.dir * at[i])); return; }
+    fling(l[Math.random() * n | 0]);
+  }
+}
+// En el planeta entero hay sitios fijos, casi iguales, para que siempre quepan los mismos y se puedan saltar todos.
+function ring() {
+  const n = clamp(Math.floor(TAU * S.toR / (cruise() * hop() + 28)), 3, cap(S.lap)), slack = TAU / n - (cruise() * hop() + 26) / S.toR, start = Math.max(0, cruise() * 1.3 / S.toR - TAU / n);
+  S.slots = Array.from({length:n}, (_, i) => mod(S.phi + S.dir * (start + TAU / n * (i + 1) + rnd(-slack, slack) / 2), TAU));
+  // El último sitio cae casi bajo Johnny: ahí saldrá un brote, que de momento no hace nada.
+  const l = [...S.things].sort((a, b) => ahead(a) - ahead(b)); while (l.length > n - 1) fling(l.splice(Math.random() * l.length | 0, 1)[0]);
+  l.forEach((p, i) => move(p, S.slots[Math.min(n - 2, i + (n - 1 - l.length))])); refill(Math.max(2, n - 1 - l.length));
+}
+function refill(n) {
+  for (const phi of S.slots) {
+    if (n <= 0) return; if (S.things.some(p => Math.abs(near(p.phi - phi)) * S.toR < 30)) continue;
+    S.things.push({kind:choose(), phi, sprout:true, seen:false, born:S.clock, walk:rnd(0, TAU)}); n--;
+  }
+}
+function shrink() {
+  S.fromR = S.R; S.toR = size(S.lap); S.quake = 1;
+  clearAhead(1.4);
+  if (S.toR < TALL_FROM) for (const p of S.things.filter(p => p.kind === 'tall')) fling(p);
+  if (whole()) ring(); else { squeeze(); while (S.things.length > cap(S.lap) - SPROUTS + 1) fling(S.things[Math.random() * S.things.length | 0]); plantAway(SPROUTS); }
+  S.ball = S.meteor = null; S.slabs = []; if (S.toR > 80) lay(S.toR > 150 ? 2 : 1);
+  beep(90, 45, .8, 'sawtooth', .07); beep(140, 60, .6, 'square', .03, .1);
+}
+function dress() { // adornos del suelo, fijos en cada planeta
+  S.trim = []; for (let a = rnd(0, .1); a < TAU - .1; a += rnd(.09, .22)) S.trim.push({phi:a, im:S.world.trim[Math.random() * S.world.trim.length | 0]});
+}
+function settle(world) { // estrena planeta
+  S.world = world; S.lap = 0; S.spun = S.since = 0; S.R = S.fromR = S.toR = S.skinR = SIZES[0]; S.quake = 0; S.things = []; S.boxes = []; S.slabs = []; S.ball = null; S.ballAt = S.clock + 3; S.meteor = null; S.meteorAt = S.clock + (S.planet ? rnd(3, 7) : 14);
+  dress();
+  const v = horizon(); for (let i = 0; i < (S.planet ? 9 : 6); i++) plant(false, Math.max(v, 1), TAU - .5);
+  plantAway(5);
+  lay(2); if (BOX_LAPS.includes(0)) placeBox();
+}
+function lapDone() {
+  S.lap++; S.spun = S.since = 0;
+  if (S.lap >= LAPS) { S.leap = LEAP; S.swapped = false; S.ground = false; S.vy = 0; S.power = ''; S.dir = 1; [262, 392, 523, 784, 1047].forEach((f, i) => beep(f, f * 1.2, .12, 'square', .05, i * .07)); say('¡Planeta superado!'); return; }
+  const more = LAPS - S.lap;
+  if (S.lap < SIZES.length) { shrink(); say(S.lap === SIZES.length - 1 ? `¡Planeta entero!\nAguanta ${LAST_LAPS} vueltas` : '¡Encoge!'); }
+  else { refill(2); say(more === 1 ? '¡Última vuelta!' : `Quedan ${more} vueltas`); beep(660, 880, .1); }
+  if (BOX_LAPS.includes(S.lap)) placeBox();
+}
+// Egipto: losas flotantes. Son un camino opcional por encima de los obstáculos, y sus extremos siempre dan a un sitio despejado.
+const SLAB_Y = 30;
+function lay(n) {
+  if (!S.world.slabs) return;
+  const v = horizon(), R = S.toR, free = cruise() * .3 + 34;
+  for (let i = 0; i < 60 && n > 0; i++) {
+    const phi = mod(S.phi + S.dir * rnd(v + .3, clamp(left() - .4, v + .9, TAU - .6)), TAU), half = rnd(32, 46) / R;
+    const clear = S.things.every(p => { const d = Math.abs(near(p.phi - phi)); return d < half - 8 / R || d > half + free / R; });
+    if (clear && S.slabs.every(b => Math.abs(near(b.phi - phi)) > half + b.half + 60 / R)) { S.slabs.push({phi, half}); n--; }
+  }
+}
+const slabAt = phi => S.slabs.find(b => Math.abs(near(b.phi - phi)) * S.R < b.half * S.R + 4);
+// Navidad: una bola rueda hacia Johnny. Solo sale si se van a cruzar en un sitio despejado.
+const ROLL = 45;
+function roll(dt) {
+  const v = speed();
+  if (!S.ball) {
+    if (S.clock < S.ballAt || S.quake || S.safe || S.meteor || S.power === 'spin') return;
+    const D = Math.max(horizon(S.R), 1.2) * S.R + 10, meet = D * v / (v + ROLL), phi = mod(S.phi + S.dir * meet / S.R, TAU);
+    if (meet / S.R + .2 > left() || !S.things.every(p => p.sprout || Math.abs(near(p.phi - phi)) * S.R > room(p, {kind:'ball'}))) return;
+    S.ball = {kind:'ball', phi:mod(S.phi + S.dir * D / S.R, TAU), turn:0, up:0}; beep(120, 90, .3, 'triangle', .08); return;
+  }
+  const b = S.ball; b.phi = mod(b.phi - S.dir * ROLL / S.R * dt, TAU); b.turn += dt * 6;
+  const block = S.things.some(p => !p.sprout && Math.abs(near(p.phi - b.phi)) * S.R < 16); // salta por encima de lo que encuentra
+  b.up += ((block ? 16 : 0) - b.up) * Math.min(1, dt * 14);
+  if (near(b.phi - S.phi) * S.dir * S.R < -90) dropBall();
+}
+// Meteoritos: una mancha en el suelo avisa de dónde va a caer. Rompe lo que pille y deja un cráter para las vueltas siguientes.
+function meteor(dt) {
+  const v = cruise(), m = S.meteor, me = {kind:'crater'}, edge = b => b.half * S.R + v * .3 + 34;
+  if (m) {
+    m.t += dt / METEOR_FALL; if (m.t < 1) return;
+    for (const p of [...S.things]) if (Math.abs(near(p.phi - m.phi)) * S.R < room(p, me)) fling(p);
+    S.things.push({kind:'crater', phi:m.phi, sprout:false, seen:true, born:S.clock - 1, walk:0}); S.meteor = null; S.meteorAt = S.clock + rnd(...METEOR_EVERY); S.jolt = .35;
+    const s = spot(m.phi, 4); puff(s.x, s.y, 20, '#ff8a2e', 130, 200); puff(s.x, s.y, 14, '#8a758c', 100, 150); beep(160, 35, .4, 'sawtooth', .08); beep(70, 30, .5, 'triangle', .14); return;
+  }
+  if (S.clock < S.meteorAt || S.quake || S.ball || S.flung || S.power === 'spin') return;
+  // Cae siempre bastante por delante, y donde menos obstáculos haya que romper.
+  let top = null;
+  for (let k = S.world.light ? 2.7 : 2.3; k <= 3.4; k += .08) {
+    const a = v * k / S.R, phi = mod(S.phi + S.dir * a, TAU); if (a > 5 || a > left() - .2 || S.slabs.some(b => Math.abs(near(b.phi - phi)) * S.R < edge(b))) continue;
+    const free = Math.min(99, ...S.things.map(p => Math.abs(near(p.phi - phi)) * S.R)); if (!top || free > top.free) top = {phi, free};
+  }
+  if (!top) { S.meteorAt = S.clock + 1; return; }
+  S.meteor = {phi:top.phi, t:0}; beep(1400, 300, METEOR_FALL, 'sine', .035);
+  if (!S.warned) { S.warned = true; say('¡Meteorito!'); }
+}
+function dropBall() { S.ball = null; S.ballAt = S.clock + rnd(2, 4.5); }
+// Caramelo: la gominola lanza a Johnny con la fuerza justa para que caiga en un sitio despejado.
+function bounceOff() {
+  let top = null;
+  for (let f = 1.1; f <= 1.55; f += .03) {
+    const land = mod(S.phi + S.dir * cruise() * 2 * JUMP * f / GRAVITY / S.R, TAU), free = Math.min(99, ...[...S.things.filter(p => !p.sprout), ...(S.meteor ? [S.meteor] : [])].map(p => Math.abs(near(p.phi - land)) * S.R));
+    if (!top || free > top.free + 3) top = {f, free};
+  }
+  S.vy = JUMP * top.f; S.y = Math.max(S.y, 1); S.ground = false; S.air = 1; S.flung = true; S.extra = true; S.buf = 0;
+}
+// Los bichos y las grietas de fuego alternan: salen y se esconden. Cuando Johnny está cerca ya no cambian, para que no pillen por sorpresa.
+function burn(p, dt) {
+  const d = near(p.phi - S.phi) * S.dir * S.R, t = mod(S.clock + p.walk, 2);
+  if (d > speed() * .75 || d < -20) p.lit = t < 1.1; p.warm = !p.lit && t > 1.6; p.rise = clamp((p.rise || 0) + (p.lit ? 1 : -1) * dt * 6, 0, 1);
+}
+function placeBox() {
+  const b = S.slabs.find(b => ahead(b) > horizon() && !S.boxes.some(q => q.phi === b.phi));
+  if (b && Math.random() < .7) { S.boxes.push({phi:b.phi, y:66}); return; }   // sobre una losa, para quien suba
+  // En el hueco más ancho de los que aún no se ven.
+  const v = Math.min(horizon(), 2.6); let top = null;
+  for (let a = v; a < Math.max(v + .3, Math.min(TAU - .8, left() - .3)); a += .06)  /* donde dé tiempo a llegar */ {
+    const phi = mod(S.phi + S.dir * a, TAU), free = Math.min(...[...S.things, ...S.boxes].map(p => Math.abs(near(p.phi - phi))), 9);
+    if (!top || free > top.free) top = {phi, free};
+  }
+  S.boxes.push({phi:top.phi, y:40});
+}
+
+/* ---------- Partida ---------- */
+function say(text, top = false) { $('toast').textContent = text; $('toast').classList.toggle('top', top); $('toast').hidden = false; S.toast = 2.2; }
+const NOTES = {jump:[262, 392, 523, 1047], twice:[523, 784, 523, 1047], spin:[1047, 784, 587, 440, 330], life:[659, 784, 1319, 1047, 1175, 1568]};
+function open(box) {
+  const {x, y} = spot(box.phi, box.y); puff(x, y, 18, '#ffd23f', 110, 150); puff(x, y, 12, '#a45cf0', 90, 130); S.boxes.splice(S.boxes.indexOf(box), 1);
+  // Al azar, sin repetir hasta que han salido todas. La vida extra espera a que falte alguna.
+  const pick = () => S.gifts.findLastIndex(k => k !== 'life' || S.lives < LIVES);
+  if (pick() < 0) S.gifts = [...S.gifts, ...Object.keys(POWERS).filter(k => !S.gifts.includes(k)).sort(() => Math.random() - .5)];
+  take(S.gifts.splice(pick(), 1)[0]);
+}
+function take(kind) {
+  const p = POWERS[kind]; say(p.say, true); NOTES[kind].forEach((f, i) => beep(f, f * 1.1, .12, 'square', .045, i * .08));
+  if (p.lasts) { if (S.power === 'spin' && kind !== 'spin') turn(1); S.power = kind; S.powT = POWER_TIME; S.extra = true; if (kind === 'spin') turn(-1); }
+  if (kind === 'life') { S.lives = Math.min(LIVES, S.lives + 1); ui(); $('hearts').children[S.lives - 1].classList.add('new'); }
+}
+function turn(dir) { // el planeta gira al revés: se aparta lo que quedaría demasiado cerca
+  if (S.dir === dir) return;
+  S.dir = dir; clearAhead(1.4); if (S.ball) dropBall(); S.meteor = null; const {cx, gy} = view(); puff(cx, gy - S.y - 10, 16, '#fff', 90, 90);
+}
+function start() {
+  Object.assign(S, {t:0, planet:0, phi:0, dir:1, lives:LIVES, gifts:[], power:'', powT:0, y:0, vy:0, ground:true, air:0, buf:0, safe:0, slow:0, leap:0, bits:[], junk:[], mode:'play', wait:0, warned:false});
+  S.bag = [...WORLDS.slice(2).sort(() => Math.random() - .5), WORLDS[1]]; // se sacan por el final: el segundo mundo es siempre Navidad
+  settle(WORLDS[0]); band.i = 0; say('Salta lo que pincha\nPisa lo blando'); ui();
+}
+function nextWorld() {
+  if (!S.bag.length) S.bag = WORLDS.filter(w => w !== S.world).sort(() => Math.random() - .5);
+  return S.bag.pop();
+}
+function hurt(p) {
+  const {x, y} = spot(p.phi, 6);
+  if (p !== S.ball) S.things.splice(S.things.indexOf(p), 1); puff(x, y, 16, '#fff', 100, 160); puff(x, y, 12, '#ff4d6d', 80, 130);
+  S.lives--; S.safe = SAFE; S.slow = 1; if (S.ball) dropBall(); beep(420, 60, .4, 'sawtooth', .06); ui();
+  if (S.lives <= 0) { S.mode = 'lost'; S.wait = 0; S.vy = 260; S.toast = 0; ui(); }
+}
+function over() {
+  S.mode = 'over'; S.wait = performance.now(); S.record = S.t > best;
+  if (S.record) { best = S.t; try { localStorage.setItem('sjs-best', best); } catch {} }
+  (S.record ? [523, 659, 784, 1047] : [392, 330, 262, 196]).forEach((f, i) => beep(f, f, .2, 'square', .05, i * .14)); ui();
+}
+
+/* ---------- Sonido ---------- */
+let song = false; try { song = localStorage.getItem('sjs-music') === '1'; } catch {}   // la música empieza apagada; los efectos, no
+// Cascabeles: arranque de Jingle Bells (1857, dominio público)
+const bells = () => [[659, 0], [659, 1], [659, 2], [659, 4], [659, 5], [659, 6], [659, 8], [784, 9], [523, 10], [587, 11.5], [659, 12]].forEach(([f, i]) => { beep(f * 2, f * 2, .22, 'triangle', .11, i * .13); beep(f * 4, f * 4, .1, 'sine', .04, i * .13); });
+let ac, on = true;
+const audio = () => { ac ??= new AudioContext(); if (ac.state === 'suspended') ac.resume().catch(() => {}); return ac; }; try { on = localStorage.getItem('sjs-mute') !== '1'; } catch {}
+function beep(f1, f2, dur, type = 'square', vol = .05, at = 0) {
+  if (!on) return;
+  try {
+    const t = audio().currentTime + at, o = ac.createOscillator(), v = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(v).connect(ac.destination); o.start(t); o.stop(t + dur);
+  } catch {}
+}
+
+/* ---------- Música: melodía original en re mayor, 8 corcheas por compás ---------- */
+const MUSIC = .8;                        // volumen de la música, de 0 a 1
+const TUNE = {                           // '.' silencio, '-' alarga la nota anterior
+  A:['A4 . D5 F#5 . E5 D5 .', 'B4 - D5 . B4 . F#5 -', 'G5 . F#5 D5 . B4 D5 .', 'E5 - C#5 . A4 - . .',
+     'A4 . D5 F#5 . A5 F#5 .', 'C#5 - F#5 . A5 . F#5 -', 'G5 F#5 E5 . E5 F#5 G5 E5', 'D5 - - . D5 . . .'],
+  B:['B5 - . G5 A5 . B5 .', 'A5 - . E5 F#5 . A5 .', 'F#5 . A5 . C#6 - A5 .', 'B5 - F#5 . D5 - . .',
+     'G5 . B5 G5 . D5 G5 .', 'E5 . A5 E5 . C#5 E5 .', 'F#5 E5 D5 . A4 . D5 .', 'E5 - C#5 . A4 B4 C#5 .']
+};
+const CHORDS = {A:['D', 'Bm', 'G', 'A', 'D', 'F#m', 'G', 'D'], B:['G', 'A', 'F#m', 'Bm', 'G', 'A', 'D', 'A']};
+const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const hertz = m => 440 * 2 ** ((m - 69) / 12);
+const midi = s => NAMES.indexOf(s.slice(0, -1)) + 12 * (+s.at(-1) + 1);
+const SONG = [...'AABA'].flatMap(k => TUNE[k].flatMap((bar, i) => {
+  const ch = CHORDS[k][i], minor = ch.endsWith('m'), root = NAMES.indexOf(ch.replace('m', ''));
+  const bass = 36 + root, tri = [0, minor ? 3 : 4, 7].map(v => 60 + root + v - (root > 7 ? 12 : 0));
+  const notes = bar.split(' ');
+  return notes.map((n, e) => {
+    let len = 1; while (notes[e + len] === '-') len++;
+    return {lead:/[A-G]/.test(n) ? midi(n) : 0, len, bass:e % 2 ? (e === 3 || e === 7 ? bass + 12 : 0) : e === 4 ? bass + 7 : bass, chord:e % 2 ? tri[(e >> 1) % 3] : 0, kick:e % 4 === 0, snare:e % 4 === 2};
+  });
+}));
+const band = {i:0, next:0, out:null};
+function tone(f, t, dur, vol, wave) {
+  const o = ac.createOscillator(), v = ac.createGain();
+  if (typeof wave === 'string') o.type = wave; else o.setPeriodicWave(wave);
+  o.frequency.setValueAtTime(f, t);
+  v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(vol, t + .006);
+  v.gain.setValueAtTime(vol, t + dur * .55); v.gain.linearRampToValueAtTime(0, t + dur);
+  o.connect(v).connect(band.out); o.start(t); o.stop(t + dur); return o;
+}
+function hiss(t, dur, vol, freq) {
+  const n = ac.createBufferSource(), f = ac.createBiquadFilter(), v = ac.createGain();
+  n.buffer = band.noise; f.type = 'highpass'; f.frequency.value = freq;
+  v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  n.connect(f).connect(v).connect(band.out); n.start(t, Math.random() * .5, dur);
+}
+function tune(n, t, d) {
+  if (n.lead) tone(hertz(n.lead), t, d * n.len * .92, .04, band.pulse);
+  if (n.chord) tone(hertz(n.chord), t, d * .5, .016, 'square');
+  if (n.bass) tone(hertz(n.bass), t, d * .85, .1, 'triangle');
+  if (n.kick) tone(150, t, .1, .13, 'triangle').frequency.exponentialRampToValueAtTime(45, t + .09);
+  hiss(t, n.snare ? .1 : .03, n.snare ? .05 : .014, n.snare ? 1800 : 7000);
+}
+function hush() { // corta también las notas ya programadas
+  if (!band.out) return;
+  const o = band.out; band.out = null;
+  o.gain.setTargetAtTime(0, ac.currentTime, .015); setTimeout(() => o.disconnect(), 150);
+}
+// Se llama en cada fotograma: programa las notas de las próximas décimas de segundo.
+function music() {
+  if (!on || !song || S.mode !== 'play') { hush(); return; }
+  try {
+    audio();
+    if (!band.noise) {
+      band.noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+      const b = band.noise.getChannelData(0); for (let i = 0; i < b.length; i++) b[i] = Math.random() * 2 - 1;
+      const im = new Float32Array(24); for (let k = 1; k < 24; k++) im[k] = 2 / (k * Math.PI) * Math.sin(k * Math.PI * .25);
+      band.pulse = ac.createPeriodicWave(im, new Float32Array(24));
+    }
+    if (!band.out) { band.out = ac.createGain(); band.out.gain.value = MUSIC; band.out.connect(ac.destination); band.next = ac.currentTime + .05; }
+    if (band.next < ac.currentTime) band.next = ac.currentTime + .02;
+    while (band.next < ac.currentTime + .2) {
+      const d = 30 / (150 + 30 * effort()); // se anima al ganar velocidad
+      tune(SONG[band.i], band.next, d); band.next += d; band.i = (band.i + 1) % SONG.length;
+    }
+  } catch {}
+}
+
+/* ---------- Simulación ---------- */
+function puff(x, y, n, col, vx, vy) { for (let i = 0; i < n; i++) S.bits.push({x:x + rnd(-4, 4), y, vx:rnd(-vx, vx), vy:rnd(-vy, -vy * .2), life:rnd(.25, .7), col}); }
+function tick(dt) {
+  S.clock += dt;
+  for (const b of S.bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 420 * dt; b.life -= dt; }
+  S.bits = S.bits.filter(b => b.life > 0);
+  for (const j of S.junk) { j.x += j.vx * dt; j.y += j.vy * dt; j.a += j.w * dt; j.life -= dt; }
+  S.junk = S.junk.filter(j => j.life > 0);
+  S.side += clamp(S.dir - S.side, -dt * 2.5, dt * 2.5);
+  if (S.mode === 'menu') { S.phi = mod(S.phi + 70 / S.R * dt, TAU); S.dist += 70 * dt; S.step += dt * 11; return; }
+  if (S.mode === 'lost') { S.wait += dt; if (S.wait > 1.3) over(); return; }
+  if (S.mode !== 'play') return;
+  S.t += dt / tempo();
+  if (S.toast > 0 && (S.toast -= dt) <= 0) $('toast').hidden = true;
+  S.safe = Math.max(0, S.safe - dt); S.slow = Math.max(0, S.slow - dt / 1.6); S.squash = Math.max(0, S.squash - dt);
+  if (S.leap > 0) { // de un planeta al siguiente, dando vueltas en el aire
+    S.leap -= dt; S.dist += speed() * dt;
+    if (!S.swapped && S.leap < LEAP / 2) { S.swapped = true; S.planet++; settle(nextWorld()); say(`${S.world.name}\n${S.world.rule}`); if (S.world.id === 'navidad' && song) bells(); }
+    if (S.leap <= 0) { S.leap = 0; S.y = 0; S.vy = 0; S.ground = true; S.squash = .12; S.safe = .6; const {cx, gy} = view(); puff(cx, gy, 14, '#fff', 90, 60); beep(150, 70, .15, 'triangle', .1); }
+    return;
+  }
+  if (S.quake > 0) {
+    S.quake = Math.max(0, S.quake - dt / QUAKE); S.R = S.toR + (S.fromR - S.toR) * ease(S.quake);
+    if (S.quake < .5) S.skinR = S.toR;
+  }
+  const v = speed(), turnBy = v / S.R * dt, was = S.phi; S.phi = mod(S.phi + S.dir * turnBy, TAU); S.spun += turnBy; S.since += dt / tempo(); S.dist += S.dir * v * dt; S.step += dt * (7 + v / 22);
+  if (whole() ? S.spun >= TAU : S.since >= SHRINK_EVERY) { lapDone(); if (S.leap > 0) return; }
+
+  if (S.power) {
+    const left = Math.ceil(S.powT); S.powT -= dt;
+    if (left <= 3 && left > 0 && Math.ceil(S.powT) < left) beep(880, 880, .07);
+    if (S.powT <= 0) { const k = S.power; S.power = ''; if (k === 'spin') { turn(1); say('¡Del derecho!', true); } }
+  }
+  // Saltos
+  S.buf -= dt; S.air = S.ground ? 0 : S.air + dt;
+  const {cx, gy} = view(), feet = gy - S.y;
+  if (S.buf > 0 && (S.ground || (S.air < COYOTE && S.vy <= 0))) {
+    S.vy = leapUp(); S.ground = false; S.air = 1; S.buf = 0; puff(cx - 4 * S.dir, feet, 5, '#fff', 30, 40); beep(260, 620, .14);
+  } else if (S.buf > 0 && (S.power === 'twice' || S.flung) && S.extra && !S.ground) { // tras una gominola también se puede saltar en el aire
+    S.vy = leapUp(); S.extra = S.flung = false; S.buf = 0; puff(cx, feet, 12, POWERS.twice.color, 70, 30); beep(400, 900, .14);
+  }
+  if (S.ground && S.y > 0 && !slabAt(S.phi)) { S.ground = false; S.vy = 0; }  // se acaba la losa
+  if (S.ground) { S.extra = true; S.flung = false; }
+  else {
+    const was = S.y; S.vy -= pull() * dt; S.y += S.vy * dt;
+    if (S.vy <= 0 && was >= SLAB_Y && S.y <= SLAB_Y && slabAt(S.phi)) { S.y = SLAB_Y; S.vy = 0; S.ground = true; S.squash = .08; beep(220, 150, .06, 'triangle', .08); }
+    else if (S.y <= 0) { S.y = 0; S.vy = 0; S.ground = true; S.squash = .08; puff(cx, gy, 4, '#fff', 40, 30); beep(150, 90, .06, 'triangle', .08); }
+  }
+  // Obstáculos
+  meteor(dt); S.jolt = Math.max(0, S.jolt - dt);
+  if (S.world.balls) roll(dt);
+  for (const p of S.ball ? [...S.things, S.ball] : [...S.things]) {
+    if (p.kind === 'vent' || p.kind === 'pest') burn(p, dt);
+    if (p.kind === 'snail' && !p.sprout) p.phi = mod(p.phi + Math.sin(S.clock * .9 + p.walk) * (S.R > 80 ? 7 : 3) / S.R * dt, TAU);
+    const a = near(p.phi - S.phi) * S.dir;
+    if (p.sprout) {
+      if (Math.abs(a) < .05) p.seen = true;               // ya ha pasado por delante: crecerá al otro lado
+      if (p.seen && Math.abs(a) > 2.2) { p.sprout = false; p.born = S.clock; if (whole()) beep(300, 500, .08, 'triangle', .05); }
+      continue;
+    }
+    const k = KIND[p.kind]; if (Math.abs(a) * S.R > k.half + 4 || S.y >= k.high || ((p.kind === 'vent' || p.kind === 'pest') && !p.lit)) continue;
+    if (p.kind === 'ball' && p.up > 8) continue;
+    if (p.kind === 'gum') { if (S.vy <= 0) { const s = spot(p.phi, 6); bounceOff(); p.born = S.clock; puff(s.x, s.y, 14, '#ff8fc0', 90, 140); beep(180, 900, .25, 'square', .05); } continue; }
+    if (k.soft && S.vy < 0 && S.y > 1) {                  // pisado
+      const s = spot(p.phi, 4); if (p === S.ball) dropBall(); else S.things.splice(S.things.indexOf(p), 1);
+      S.vy = S.hold ? leapUp() : BOUNCE; S.y = Math.max(S.y, 3); S.air = 1; S.extra = true;
+      if (p.kind !== 'ball') S.junk.push({im:ART.flat, x:s.x, y:s.y + 3, a:s.a, vx:-S.dir * v, vy:20, w:0, life:.3});
+      puff(s.x, s.y, 14, {jelly:'#a8ecff', ball:'#ffffff', snail:'#ff8a2e'}[p.kind], 90, 120); beep(200, 740, .12, 'square', .05); beep(500, 900, .08, 'triangle', .07, .05);
+    } else if (!S.safe && !S.quake) { hurt(p); if (S.mode !== 'play') return; }
+  }
+  for (const box of [...S.boxes]) {
+    const a = near(box.phi - S.phi) * S.R;
+    if (Math.abs(a) < 13 && S.y + 19 > box.y - 6 && S.y < box.y + 8) open(box);
+    else if (Math.random() < dt * 5) { const s = spot(box.phi, box.y); puff(s.x + rnd(-8, 8), s.y + rnd(-8, 4), 1, '#ffd23f', 8, 30); }
+  }
+  if (S.power && Math.random() < dt * 28) puff(cx - 6 * S.dir, feet - rnd(0, 14), 1, POWERS[S.power].color, 14, 20);
+}
+
+/* ---------- Dibujo ---------- */
+const STARS = Array.from({length:80}, () => [Math.random(), Math.random(), Math.random()]);
+function disc(x, y, r, a, b) {
+  for (let j = -r; j <= r; j++) { const w = Math.floor(Math.sqrt(r * r - j * j)); g.fillStyle = a; g.fillRect(x - w, y + j, w * 2 + 1, 1); const s = Math.max(-w, Math.ceil(r * .5 - j)); if (s <= w) { g.fillStyle = b; g.fillRect(x + s, y + j, w - s + 1, 1); } }
+}
+function sky() {
+  const [top, low, moon, dark] = S.world.sky, n = 16, h = Math.ceil(H / n);
+  for (let k = 0; k < n; k++) {
+    g.fillStyle = css(mix(top, low, k / (n - 1))); g.fillRect(0, k * h, W, h);
+    if (k) for (let x = 0; x < W; x += 4) g.fillRect(x + k % 2 * 2, k * h - 1, 2, 1);
+  }
+  g.fillStyle = '#fff';
+  for (const [a, b, c] of STARS) { g.globalAlpha = .3 + .7 * Math.abs(Math.sin(S.clock * .8 + c * 9)); const z = c > .9 ? 2 : 1; g.fillRect(mod(a * W - S.dist * (.03 + c * .09), W) | 0, b * H | 0, z, z); }
+  g.globalAlpha = 1;
+  const x = Math.round(mod(W * .84 - S.dist * .02, W + 80)) - 40, y = Math.round(H * .2);
+  disc(x, y, 11, moon, dark); g.fillStyle = '#ffe9b0'; for (let i = -18; i <= 18; i++) g.fillRect(x + i, y + Math.round(-i * .25), 1, 1);
+  disc(Math.round(mod(W * .3 - S.dist * .035, W + 60)) - 30, Math.round(H * .3), 5, S.world.moon[0], S.world.moon[1]);
+}
+function stand(im, phi, lift = 0, sx = 1, sy = 1) { // dibujo de pie sobre el planeta
+  const s = spot(phi, lift); if (s.x < -30 || s.x > W + 30 || s.y > H + 40) return;
+  g.save(); g.translate(Math.round(s.x), Math.round(s.y)); g.rotate(s.a); g.scale(sx, sy); g.drawImage(im, -im.width >> 1, 2 - im.height); g.restore();
+}
+function peek(im, phi, h) { // solo la parte que asoma del suelo
+  const s = spot(phi); if (s.x < -30 || s.x > W + 30 || s.y > H + 40) return;
+  g.save(); g.translate(Math.round(s.x), Math.round(s.y)); g.rotate(s.a); g.drawImage(im, 0, 0, im.width, h, -im.width >> 1, 1 - h, im.width, h); g.restore();
+}
+function map() { // el planeta en pequeño, con lo que hay en cada sitio
+  const r = Math.round(6 + 7 * (S.R - 62) / 188), x0 = Math.round(16 / unit) + 16, y0 = Math.round(56 / unit) + 18;
+  for (let y = -r; y <= r; y++) { const w = Math.floor(Math.sqrt(r * r - y * y)); g.fillStyle = INK; g.fillRect(x0 - w - 1, y0 + y, w * 2 + 3, 1); }
+  g.fillStyle = INK; g.fillRect(x0 - 2, y0 - r - 1, 5, r * 2 + 3);
+  for (let y = 1 - r; y < r; y++) { const w = Math.floor(Math.sqrt((r - 1) ** 2 - y * y)); g.fillStyle = S.world.edge; g.fillRect(x0 - w, y0 + y, w * 2 + 1, 1); }
+  for (let y = 4 - r; y < r - 3; y++) { const w = Math.floor(Math.sqrt(Math.max(0, (r - 4) ** 2 - y * y))); g.fillStyle = css(S.world.core[0]); g.fillRect(x0 - w, y0 + y, w * 2 + 1, 1); }
+  const dot = (phi, col, k = 1) => { const a = phi - S.phi, x = Math.round(x0 + Math.sin(a) * r), y = Math.round(y0 - Math.cos(a) * r); g.fillStyle = INK; g.fillRect(x - 1, y - 1, 2 + k, 2 + k); g.fillStyle = col; g.fillRect(x, y, k, k); };
+  for (const p of S.things) dot(p.phi, p.sprout ? '#4fc96a' : p.kind === 'gum' ? '#ff8a2e' : p.kind === 'hole' ? '#3f8fe0' : KIND[p.kind].soft ? '#a8ecff' : '#ff8fc0', p.sprout ? 1 : 2);
+  if (S.ball) dot(S.ball.phi, '#ffffff', 2);
+  if (S.meteor && S.clock * 6 % 1 < .6) dot(S.meteor.phi, '#ff4d6d', 2);
+  for (const box of S.boxes) dot(box.phi, '#ffd23f', 2);
+  g.fillStyle = INK; g.fillRect(x0 - 2, y0 - r - 7, 5, 5); g.fillStyle = '#ff4d6d'; g.fillRect(x0 - 1, y0 - r - 6, 3, 3);
+}
+function johnny(cx, feet) {
+  const lost = S.mode === 'lost', set = SPR_AS[S.world.as] || SPR, up = S.vy > -40;
+  const pose = lost ? 'fall' : S.leap > 0 ? 'jump' : S.ground || S.mode === 'menu' ? 'run' + Math.floor(S.step) % 4 : up ? 'jump' : 'fall';
+  const im = set[pose], bob = S.ground && Math.floor(S.step) % 2 ? 1 : 0, sq = S.squash > 0 ? 2 : 0;
+  if (S.safe > 0 && !S.leap && !lost && S.clock * 14 % 2 < 1) return;
+  g.save(); g.translate(cx, feet - bob); g.scale(S.dir, 1);
+  if (lost) { g.translate(-S.wait * 70, -S.wait * 200 + S.wait * S.wait * 60); g.translate(0, -10); g.rotate(-S.wait * 9); g.translate(0, 10); }
+  if (S.leap > 0) { g.translate(0, -10); g.rotate((1 - S.leap / LEAP) * TAU * 2); g.translate(0, 10); }
+  const x = -8, y = -19;
+  if (S.power) { const w = Math.round(18 * clamp(S.powT / POWER_TIME, 0, 1)); g.fillStyle = INK; g.fillRect(x - 2, y - 9, 20, 4); g.fillStyle = S.powT > 3 ? POWERS[S.power].color : '#ff4d6d'; g.fillRect(x - 1, y - 8, w, 2); }
+  if (S.world.as !== 'santa') for (let k = 0; k < 7; k++) { const yy = y + 4 + sq + Math.round(Math.sin(S.clock * 16 - k * .9) * k * .22 + (S.ground ? 0 : clamp(S.vy * .006, -2, 2) * k)); g.fillStyle = INK; g.fillRect(x + 2 - k, yy - 1, 1, 4); g.fillStyle = '#ff4d6d'; g.fillRect(x + 2 - k, yy, 1, 2); }
+  g.drawImage(im, x - sq / 2, y + 20 - im.height + sq, 16 + sq, im.height - sq); g.restore();
+}
+function draw() {
+  g.imageSmoothingEnabled = false; sky();
+  const {cx, gy} = view();
+  drawGlobe(cx, gy, Math.round(S.R));
+  // Los adornos se aclaran al encoger, para que en el planeta pequeño se lean bien los obstáculos.
+  const every = S.skinR > 150 ? 1 : S.skinR > 80 ? 2 : 4; S.trim.forEach((d, i) => { if (i % every === 0) stand(d.im, d.phi); });
+  if (S.mode !== 'menu' && !S.leap && left() < 5.5) stand(ART.flag, S.phi + S.dir * left());  // aquí cambia la etapa
+  for (const b of S.slabs) { const n = Math.round(b.half * 2 * (S.R + SLAB_Y) / 10); for (let i = 0; i < n; i++) stand(ART.slab, b.phi - b.half + b.half * 2 * (i + .5) / n, SLAB_Y - 6); }
+  if (S.ball) { const s = spot(S.ball.phi, 6 + S.ball.up); g.save(); g.translate(Math.round(s.x), Math.round(s.y)); g.rotate(-S.ball.turn * S.dir); g.drawImage(ART.ball, -7, -7); g.restore(); }
+  for (const p of S.things) {
+    const at = p.phi + (p.off || 0) * ease(S.quake), age = clamp((S.clock - p.born) * 3, 0, 1), pop = age < 1 ? .3 + .7 * age : 1;
+    if (p.kind === 'pest' && !p.sprout) {
+      const im = S.world.art.pest, h = Math.round((p.rise || 0) * (KIND.pest.high + 2)), sway = p.lit ? Math.sin(S.clock * 6 + p.walk) * .06 : 0;
+      if (h > 0) peek(im, at + sway * 8 / S.R, h);
+      stand(S.world.art.nest, at, -1 + (p.warm && S.clock * 16 % 2 < 1 ? 1 : 0)); continue;
+    }
+    if (p.kind === 'crater') { stand(ART.crater, at, -1); continue; }
+    if (p.kind === 'hole') { stand(p.sprout ? ART.crack : ART.hole, at, p.sprout ? -3 : -7, pop, 1); continue; }
+    if (p.sprout) { stand(S.world.art.sprout, at, 0, pop, pop * (1 + Math.sin(S.clock * 7 + p.walk) * .12)); continue; }
+    if (p.kind === 'vent') {
+      if (p.lit) stand(ART.fire, at, 2, 1, KIND.vent.high / 11 * (1 + Math.sin(S.clock * 23 + p.walk) * .1));
+      else if (p.warm && S.clock * 12 % 2 < 1) stand(ART.fire, at, 2, .5, .4);
+    }
+    if (p.kind === 'gum') { const k = Math.exp(-(S.clock - p.born) * 5) * Math.sin((S.clock - p.born) * 25) * .5; stand(ART.gum, at, 0, 1 - k * .5, 1 + k); continue; }
+    const wob = p.kind === 'jelly' ? Math.sin(S.clock * 5 + p.walk) * .07 : 0;
+    stand(S.world.art[p.kind], at, 0, (p.kind === 'snail' && Math.sin(S.clock * .9 + p.walk) > 0 ? -1 : 1) * pop * (1 + wob), pop * (1 - wob));
+  }
+  for (const box of S.boxes) stand(BOX, box.phi, box.y - 7 + Math.round(Math.sin(S.clock * 4) * 2));
+  if (S.meteor) {
+    const {phi, t} = S.meteor, w = Math.round(4 + 7 * t), far = (1 - t) * H * .95;
+    g.globalAlpha = S.clock * (6 + 8 * t) % 1 < .6 ? .85 : .4;                // la mancha crece y parpadea más deprisa
+    for (let k = -w; k <= w; k += 2) { const s = spot(phi + k / S.R, 0); g.fillStyle = Math.abs(k) > w - 3 ? '#ff4d6d' : '#1d1b3a'; g.fillRect(Math.round(s.x) - 1, Math.round(s.y) - 1, 2, 3); }
+    g.globalAlpha = 1;
+    const s = spot(phi, 5), x = s.x + far * .55, y = s.y - far;
+    for (let k = 9; k > 0; k--) { g.fillStyle = ['#ffd23f', '#ff8a2e', '#ff4d6d'][Math.min(2, k / 3 | 0)]; const z = Math.max(2, 9 - k); g.fillRect(Math.round(x + k * 3.2 + Math.sin(S.clock * 40 + k * 2) * 1.5 - z / 2), Math.round(y - k * 5.4 - z / 2), z, z); }
+    g.drawImage(ART.meteor, Math.round(x) - 6, Math.round(y) - 6);
+  }
+  for (const j of S.junk) { g.save(); g.translate(Math.round(j.x), Math.round(j.y)); g.rotate(j.a); g.drawImage(j.im, -j.im.width >> 1, -j.im.height >> 1); g.restore(); }
+  if (S.mode !== 'over') {
+    // Entre planetas, Johnny se queda en el aire mientras el suelo baja y vuelve a subir.
+    const feet = S.leap > 0 ? Math.round(groundLine() - Math.sin(S.leap / LEAP * Math.PI) * 34) : gy - Math.round(S.y);
+    if (S.ground && !S.leap && S.mode !== 'lost') { g.fillStyle = '#1d1b3a40'; g.fillRect(cx - 6, feet, 12, 2); }
+    johnny(cx, feet);
+  }
+  const air = S.world.air;
+  if (air) { g.fillStyle = air[0]; g.globalAlpha = .8; for (const [a, b, c] of STARS) { if (c < .4) continue; g.fillRect(mod(a * W * 3 - S.dist * (.2 + c * .4) + Math.sin(S.clock + c * 9) * 6, W) | 0, mod(b * H + S.clock * air[1] * (.6 + c), H) | 0, c > .8 ? 2 : 1, c > .8 ? 2 : 1); } g.globalAlpha = 1; }
+  for (const b of S.bits) { if (Math.hypot(b.x - cx, b.y - gy - S.R) < S.R - 1) continue; g.fillStyle = b.col; g.fillRect(Math.round(b.x), Math.round(b.y), 2, 2); }
+  if (['play', 'pause'].includes(S.mode)) map();
+}
+const groundLine = () => { const l = S.leap; S.leap = 0; const {gy} = view(); S.leap = l; return gy; };
+
+/* ---------- Interfaz ---------- */
+const fmt = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}.${Math.floor(t * 10 % 10)}`;
+const HEART = '<path fill="#1d1b3a" d="M1 0h4v1h1V0h4v1h1v4h-1v1H9v1H8v1H7v1H4V8H3V7H2V6H1V5H0V1h1z"/><path fill="#ff4d6d" d="M1 1h4v1h1V1h4v4H9v1H8v1H7v1H4V7H3V6H2V5H1z"/><path fill="#fff" d="M2 2h2v1H2z"/>';
+function ui() {
+  const m = S.mode, live = m === 'play' || m === 'lost';
+  $('hearts').innerHTML = Array.from({length:LIVES}, (_, i) => i < S.lives ? `<svg viewBox="0 0 11 9" shape-rendering="crispEdges">${HEART}</svg>` : '<svg class="off" viewBox="0 0 11 9" shape-rendering="crispEdges"><path d="M1 0h4v1h1V0h4v1h1v4h-1v1H9v1H8v1H7v1H4V8H3V7H2V6H1V5H0V1h1z"/></svg>').join('');
+  $('hearts').setAttribute('aria-label', `Vidas: ${S.lives} de ${LIVES}`); $('hearts').style.visibility = m === 'menu' ? 'hidden' : '';
+  $('time').hidden = !live && m !== 'pause'; $('pause').hidden = m !== 'play'; $('panel').hidden = live; $('toast').hidden = m !== 'play' || S.toast <= 0;
+  $('ver').textContent = 'v' + VERSION; $('ver').hidden = $('legal').hidden = m !== 'menu'; $('home').hidden = m !== 'menu' && m !== 'over';
+  const rec = best ? `Récord: ${fmt(best)}` : '', worlds = S.planet === 1 ? 'Has superado 1 planeta' : S.planet ? `Has superado ${S.planet} planetas` : '';
+  const T = m === 'menu' ? ['Spin Johnny Spin', 'El planeta encoge cada 10 segundos. Salta lo que pincha y pisa lo blando.', rec || 'Mantén pulsado para saltar más alto.', 'Espacio para jugar']
+    : m === 'pause' ? ['Pausa', '', '', 'Espacio para seguir']
+    : m === 'over' ? [S.record ? '¡Nuevo récord!' : 'Fin de la partida', `Has aguantado ${fmt(S.t)}`, [worlds, S.record ? '' : rec].filter(Boolean).join('. '), 'Espacio para repetir'] : null;
+  if (T) { if (TOUCH) T[3] = T[3].replace('Espacio', 'Toca'); ['title', 'msg', 'msg2', 'go'].forEach((id, i) => { $(id).textContent = T[i]; $(id).hidden = !T[i]; }); }
+  $('mute').setAttribute('aria-pressed', on);
+  $('mute').innerHTML = `<svg viewBox="0 0 12 10" shape-rendering="crispEdges" fill="#1d1b3a"><path d="M0 3h2V2h1V1h1V0h1v10H4V9H3V8H2V7H0z"/><path d="${on ? 'M7 3h1v4H7zM9 1h1v8H9z' : 'M7 3h1v1h1v1h1V4h1V3h1v1h-1v1h-1v1h1v1h1v1h-1V7h-1V6H9v1H8v1H7V7h1V6h1V5H8V4H7z'}"/></svg>`;
+  $('song').hidden = m === 'play' || m === 'lost'; $('song').setAttribute('aria-pressed', song);
+  $('song').innerHTML = `<svg viewBox="0 0 12 12" shape-rendering="crispEdges" fill="#1d1b3a"><path d="M4 1h7v8H8V7h2V4H5v6H2V8h2z" opacity="${song ? 1 : .45}"/>${song ? '' : '<path fill="#e0283c" d="M1 0h2v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v2h-2v-1H9V9H8V8H7V7H6V6H5V5H4V4H3V3H2V2H1z"/>'}</svg>`;
+}
+function press() {
+  if (S.mode === 'play') { S.hold = true; S.buf = BUFFER; }
+  else if (S.mode === 'pause') { S.mode = 'play'; ui(); }
+  else if (S.mode === 'menu') start();
+  else if (S.mode === 'over' && performance.now() - S.wait > 600) start();
+}
+function release() { S.hold = false; if (S.mode === 'play' && !S.ground && !S.flung && S.vy > kick() * TAP) S.vy = kick() * TAP * .8; }
+function pause() { if (S.mode === 'play') { S.mode = 'pause'; S.hold = false; ui(); } }
+function mute() { on = !on; try { localStorage.setItem('sjs-mute', on ? '0' : '1'); } catch {} ui(); }
+function tuneOnOff() { song = !song; try { localStorage.setItem('sjs-music', song ? '1' : '0'); } catch {} ui(); }
+addEventListener('resize', () => { resize(); });
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) press(); }
+  else if (e.repeat) return;
+  else if (e.code === 'KeyP' || e.code === 'Escape') { if (S.mode === 'pause') press(); else pause(); }
+  else if (e.code === 'KeyM') mute();
+  else if (e.code === 'KeyN') tuneOnOff();
+});
+addEventListener('keyup', e => { if (e.code === 'Space') { e.preventDefault(); release(); } });
+cv.addEventListener('pointerdown', e => { e.preventDefault(); window.focus(); press(); });
+addEventListener('pointerup', release); addEventListener('pointercancel', release);
+$('go').onclick = e => { e.currentTarget.blur(); press(); S.hold = false; };
+$('pause').onclick = e => { e.currentTarget.blur(); pause(); };
+// Al perder, un toque de más no debe sacar del juego
+$('home').onclick = e => { if (S.mode === 'over' && performance.now() - S.wait < 1000) e.preventDefault(); };
+$('song').onclick = e => { e.currentTarget.blur(); tuneOnOff(); };
+$('mute').onclick = e => { e.currentTarget.blur(); mute(); };
+addEventListener('blur', pause);
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+
+/* ---------- Bucle ---------- */
+const STEP = 1 / 120; let last = 0, acc = 0;
+function frame(now) {
+  acc += Math.min((now - last) / 1000, .1); last = now;
+  while (acc >= STEP) { tick(STEP * tempo()); acc -= STEP; }
+  draw(); music();
+  if (!$('time').hidden) $('time').textContent = fmt(S.t);
+  requestAnimationFrame(frame);
+}
+dress(); ui(); requestAnimationFrame(frame);
+//@TEST
+}
+</script></body></html>
