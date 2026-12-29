@@ -73,7 +73,7 @@ h1{font-weight:700;font-size:clamp(42px,10vmin,84px);line-height:1;margin:0 0 12
 <div id="ver"></div>
 <script>
 {
-const VERSION = '0.8';
+const VERSION = '0.10';
 /* ---------- Ajustes del juego: toca aquí para cambiar la dificultad ---------- */
 const LIVES = 3;
 const SPEED = 100, FASTER = 10, TOP_SPEED = 130;  // píxeles por segundo: al empezar, lo que suma cada planeta y el máximo
@@ -156,7 +156,7 @@ for (const [name, p] of Object.entries(POSES)) {
 }
 
 /* ---------- Dibujos ---------- */
-const PAL = {k:INK, w:'#ffffff', r:'#ff4d6d', o:'#ff8a2e', y:'#ffd23f', Y:'#c98a1c', g:'#4fc96a', G:'#23804b', b:'#3f8fe0', p:'#ff8fc0', s:'#b7c3d4', S:'#74819a', t:'#f2d08a', T:'#c08a48', c:'#a8ecff', C:'#4fb8e6', e:'#8a758c', E:'#54425c', v:'#a45cf0', V:'#6d35b8', n:'#2f4bbd', f:'#ffc89b'};
+const PAL = {k:INK, w:'#ffffff', r:'#ff4d6d', o:'#ff8a2e', y:'#ffd23f', Y:'#c98a1c', g:'#4fc96a', G:'#23804b', b:'#3f8fe0', p:'#ff8fc0', s:'#b7c3d4', S:'#74819a', t:'#f2d08a', T:'#c08a48', c:'#a8ecff', C:'#4fb8e6', e:'#8a758c', E:'#54425c', v:'#a45cf0', V:'#6d35b8', n:'#2f4bbd', R:'#8f1c3a', f:'#ffc89b'};
 function paint(rows, pal = PAL) {
   const c = document.createElement('canvas'); c.width = rows[0].length + 2; c.height = rows.length + 2;
   const q = c.getContext('2d'), dots = f => rows.forEach((l, y) => [...l].forEach((v, x) => { if (v !== '.') f(v, x + 1, y + 1); }));
@@ -177,13 +177,13 @@ const ROWS = {
   vent:['...oo...oo...','..eoooyoooE..','.eeEoyyyoEEE.','eeeEEEEEEEEEE'],
   fire:['.....o.....','....oo.....','....oro..o.','.o..rooo.o.','.oo.ooyoro.','.orooyyooo.','..ooyyyyor.','.rooywyyoo.','.ooyywwyoo.','.ooywwwyor.','..oywwwyo..'],
   ball:['....wwwww....','..wwwwwwwww..','.wwwwwwwcwww.','.wwcwwwwwwww.','wwwwwwwwwwwcw','wwwwwwwwwwwcc','wwwcwwwwwwwcc','wwwwwwwwwwccc','wwwwwwwwwcccc','.wwwwcwwcccc.','.cwwwwccccccC','..ccccccccc..','....CCCCC....'],
-  crater:['......r..o........','..e..ororyo...e...','.eeE.oryyoo..eeE..','eeeEEoyyyyoEEeeEE.','eEEEEEooooEEEEEEEE'],
+  crater:['..ee..........ee..', '.eeeE........eeeE.', 'eeeEEk......keeEEE', 'eEEEkkkkkkkkkkEEEE', '.EEkkkkkkkkkkkkEE.', '..EkkkkkkkkkkkkE..', '..EEkkkkkkkkkkEE..', '...EkkkkkkkkkkE...', '...EkkkkkkkkkkE...', '...EEkkkkkkkkEE...', '....EkkkRRkkkE....', '....EkkRrrRkkE....', '....EERrroorREE...', '.....ERrooyrRE....', '.....EEroyyoEE....', '......EEEEEEE.....'],   // las tres primeras filas asoman; el resto es el agujero
   meteor:['...eeeee...','..eeeeEEe..','.eeEEeeeEE.','eeeEEeeeeEE','eeeeeeEEeEE','eEeeeeEEEEE','oeeeEeeeEEo','.oeeeeeEEo.','..ooyyyoo..','...ooooo...'],
   slab:['tttttttttt','ttTtttttTt','TbbTrrTggT','TTTTTTTTTT','ETTTETTTTE','.EEEEEEEE.'],
   flag:['kwkwkww.','wkwkwkw.','kwkwkww.','wkwkwkw.','s.......','s.......','s.......','s.......','s.......','s.......','s.......','s.......']
 };
 const BOX = paint(['..yyy....yyy..','..y.yy..yy.y..','...yyyyyyyy...','vvvvvvyyvvvvvv','vvvvvvyyvvvvvv','VVVVVVYYVVVVVV','.vwvvvyyvvvvv.','.vwvvvyyvvvvV.','.yyyyyyyyyyyy.','.vvvvvyyvvvvV.','.vvvvvyyvvvvV.','.vvvvvyyvvvVV.','.VVVVVYYVVVVV.']);
-const ART = {jelly:paint(ROWS.jelly), flat:paint(ROWS.flat), snail:paint(ROWS.snail), sprout:paint(ROWS.sprout, {...PAL, g:'#d6ff7a', G:'#5fd04a', T:'#8a4a34'}), flag:paint(ROWS.flag), ...Object.fromEntries(['crack', 'hole', 'gum', 'vent', 'fire', 'ball', 'slab', 'crater', 'meteor'].map(k => [k, paint(ROWS[k])]))};
+const ART = {jelly:paint(ROWS.jelly), flat:paint(ROWS.flat), snail:paint(ROWS.snail), sprout:paint(ROWS.sprout, {...PAL, g:'#d6ff7a', G:'#5fd04a', T:'#8a4a34'}), flag:paint(ROWS.flag), ...Object.fromEntries(['crack', 'hole', 'gum', 'vent', 'fire', 'slab', 'crater', 'meteor'].map(k => [k, paint(ROWS[k])]))};
 // half: medio ancho de choque; high: alto; soft: se puede pisar. crater lo dejan los meteoritos.
 const KIND = {thorn:{half:5, high:9}, tall:{half:4, high:23}, jelly:{half:6, high:10, soft:true}, snail:{half:6, high:8, soft:true},
   ball:{half:6, high:11, soft:true}, hole:{half:5, high:2}, crater:{half:6, high:5}, gum:{half:7, high:9}, get pest() { return {half:4, high:S.toR < TALL_FROM ? 13 : 21}; }, get vent() { return {half:4, high:S.toR < TALL_FROM ? 13 : 23}; }};
@@ -198,6 +198,16 @@ const PEST = {
   volcan:['...y.....y...','...yo...oy...','...ooooooo...','..oooooooor..','.oowwooowwor.','.oowkooowkor.','.ooooooooorr.','.okwkwkwkwor.','.okkkkkkkkor.','.owkwkwkwkor.','..ooooooorr..','...yyyyyyr...','...oooooor...','....ooooor...','....yyyyyr...','....ooooor...','...oooooor...','...yyyyyyr...','...oooooor...','....ooooor...','....yyyyyr...','....ooooor...'],
   nave:['....ggggg....','..ggggggggg..','.gggwwwwwggG.','.ggwwwwwwwgG.','ggwwwrrrwwwgG','ggwwrkkkrwwgG','ggwwrkkkrwwgG','ggwwwrrrwwwgG','.ggwwwwwwwgG.','.gggwwwwwggG.','..gggggggGG..','...ggggggG...','.g..gpgpG..g.','.gg.ggggG.gg.','..ggggpgGgg..','...ggggggG...','....gpggG....','....ggggG....','....gpgpG....','....ggggG....','...ggpggGG...','...gggggGG...']
 };
+// Lo que viene hacia Johnny en cada mundo. Se puede saltar o pisar. roll: rueda; si no, camina mirando hacia él. puff: color al pisarlo.
+const COMER = {
+  pradera:{roll:true, puff:'#c08a48', rows:['....TTTTT....','..TTtttttTT..','.TttTTTTTttT.','.TtTtttttTtT.','TtTttTTTttTtT','TtTtTtttTtTtT','TtTtTtEtTtTtT','TtTtTtttTtTtT','TtTttTTTttTtT','.TtTtttttTtg.','.TttTTTTTtgg.','..TTttttTgg..','....TTTTT....']},
+  navidad:{roll:true, puff:'#ffffff', rows:ROWS.ball},
+  egipto:{puff:'#3f8fe0', rows:['......bbbb.....','....bbCbbbbb...','...bCCbbnbbbb..','.y.bCbbbnbbbbn.','yybbbbbbnbbbbn.','.bkbbbbnbbbbnn.','bbbbbbbnbbbnnn.','ybbynnnnnnnnnn.','..y.y..y..y.y..','.y..y..y..y..y.']},
+  hielo:{puff:'#3f8fe0', rows:['....nnnn.......','...nnnnnn......','..nwwnnnnnnn...','..nwknnnnnnnnn.','oowwwnnnbbnnnnn','.owwwwnnnbbbnnn','..wwwwwwnnnnnn.','...wwwwwwwwwooo','....wwwwwwwoo..']},
+  caramelo:{roll:true, puff:'#ff8fc0', rows:['....ppppp....','..ppwppppyp..','.ppppppcpppp.','.pypppppppwp.','ppppptttppppp','pwpptt.ttppcp','ppppt...tpppp','pcpptt.ttpppp','ppppptttppwpp','.ppwpppppppp.','.pppppypppcp.','..pcpppppwp..','....ppppp....']},
+  volcan:{puff:'#ff8a2e', rows:['.w.....w.......','.k.....k....rr.','.r.....r...r.rr','.rrrrrrrrr.rr.r','rroorrrrrrr.rrr','rorrrrrrrrrr.r.','rrrkkkrrrrrrrr.','.rrrrrrrrrrrr..','..ooooooooooo..','.r..r..r..r..r.','r..r..r....r..r']},
+  nave:{puff:'#a8ecff', rows:['...r...........','...S...........','..sssssssssss..','.skkkkkkssssSS.','.skckkckssysSS.','.skkkkkkssssSS.','.ssssssssssSSS.','..SSSSSSSSSSS..','.EeEEeEEeEEeEE.','EekEekEekEekEeE','.EeEEeEEeEEeEE.']}
+};
 const NEST = ['...TT...TT...','.TTtTTTTTtTT.','TTTTTTTTTTTTT'];
 
 /* ---------- Mundos ---------- */
@@ -210,7 +220,7 @@ const WORLDS = [
   {id:'pradera', name:'Pradera', nest:{T:'#8a4530', t:'#d98a55'}, sky:[[40,44,120],[112,92,190],'#ffb36b','#d9804a'], moon:['#ff8fc0','#c25b94'], edge:'#62d26f', core:[[150,78,48],[128,64,46],[106,52,46],[88,44,48]], thorns:{},
     pixel:(x, y, d) => y < 1 ? '#b6f27c' : y < 3 ? '#62d26f' : y < 4 + [0, 1, 2, 2, 1, 0][x % 6] ? '#2f9e5b' : (x * 5 + y * 11) % 47 < 2 ? '#d98a55' : y >= Math.max(5, d - 5) ? '#8a4530' : '#b5653a',
     deco:[['g....', 'g.g..', 'g.g.g'], ['.w.', 'wyw', '.w.', '.g.', '.g.'], ['.p.', 'pyp', '.p.', '.g.', '.g.'], ['.G.', 'GgG']]},
-  {id:'navidad', name:'Navidad', as:'santa', balls:true, rule:'Ruedan bolas de nieve', nest:{T:'#b7c3d4', t:'#ffffff'}, sky:[[20,26,78],[86,112,186],'#fff3c9','#e8c98a'], moon:['#ff8fc0','#c25b94'], edge:'#eef6ff', core:[[35,112,90],[27,90,74],[22,70,62],[120,40,58]], thorns:{v:'#2f9e5b', V:'#174a3a', s:'#d8ffe0', w:'#ff4d6d'}, air:['#ffffff', 30],
+  {id:'navidad', name:'Navidad', as:'santa', rule:'Ruedan bolas de nieve', nest:{T:'#b7c3d4', t:'#ffffff'}, sky:[[20,26,78],[86,112,186],'#fff3c9','#e8c98a'], moon:['#ff8fc0','#c25b94'], edge:'#eef6ff', core:[[35,112,90],[27,90,74],[22,70,62],[120,40,58]], thorns:{v:'#2f9e5b', V:'#174a3a', s:'#d8ffe0', w:'#ff4d6d'}, air:['#ffffff', 30],
     pixel:(x, y, d) => { const c = 9 + Math.round(1.6 * Math.sin(x * .42)); return y < 1 ? '#ffffff' : y < 4 + [0, 1, 2, 1, 0, 0, 1][x % 7] ? '#eef6ff' : y === c && x % 5 === 0 ? ['#ffd23f', '#ff4d6d', '#5ce1ff'][(x / 5 | 0) % 3] : y === c - 1 ? '#123f33' : y > d - 3 ? '#174a3a' : (x * 7 + y * 11) % 37 < 2 ? '#3f9a6e' : '#23705a'; },
     deco:[['...y...', '...g...', '..ggG..', '.grggG.', '...T...'], ['.ww.', 'wwww'], ['y.y', 'ryr', 'ryr'], ['.w..', 'wwww']]},
   {id:'egipto', name:'Egipto', slabs:true, rule:'Súbete a las losas', nest:{T:'#b17a3a', t:'#fff3c9'}, sky:[[58,34,98],[236,148,96],'#fff3c9','#e3b86c'], moon:['#7fd6e8','#4a9fc0'], edge:'#f2d08a', core:[[196,140,78],[170,114,66],[142,90,60],[112,68,56]], thorns:{v:'#4fa35a', V:'#23704b', s:'#f2ffd8', w:'#ff8fc0'},
@@ -230,7 +240,7 @@ const WORLDS = [
     deco:[['.o.', 'SSS'], ['c', 's'], ['sss', 'SSS']]}
 ];
 for (const w of WORLDS) {
-  w.art = {...ART, pest:paint(PEST[w.id]), nest:paint(NEST, {...PAL, ...w.nest}), jelly:paint(ROWS.jelly, {...PAL, ...w.jelly}), thorn:paint(ROWS.thorn, {...PAL, ...w.thorns}), tall:paint(ROWS.tall, {...PAL, ...w.thorns})};
+  w.comer = COMER[w.id]; w.art = {...ART, comer:paint(w.comer.rows), pest:paint(PEST[w.id]), nest:paint(NEST, {...PAL, ...w.nest}), jelly:paint(ROWS.jelly, {...PAL, ...w.jelly}), thorn:paint(ROWS.thorn, {...PAL, ...w.thorns}), tall:paint(ROWS.tall, {...PAL, ...w.thorns})};
   w.trim = w.deco.map(r => paint(r));
 }
 
@@ -387,7 +397,7 @@ function dress() { // adornos del suelo, fijos en cada planeta
   S.trim = []; for (let a = rnd(0, .1); a < TAU - .1; a += rnd(.09, .22)) S.trim.push({phi:a, im:S.world.trim[Math.random() * S.world.trim.length | 0]});
 }
 function settle(world) { // estrena planeta
-  S.world = world; S.lap = 0; S.spun = S.since = 0; S.R = S.fromR = S.toR = S.skinR = SIZES[0]; S.quake = 0; S.things = []; S.boxes = []; S.slabs = []; S.ball = null; S.ballAt = S.clock + 3; S.meteor = null; S.meteorAt = S.clock + (S.planet ? rnd(3, 7) : 14);
+  S.world = world; S.lap = 0; S.spun = S.since = 0; S.R = S.fromR = S.toR = S.skinR = SIZES[0]; S.quake = 0; S.things = []; S.boxes = []; S.slabs = []; S.ball = null; S.ballAt = S.clock + (S.planet ? 3 : 6); S.meteor = null; S.meteorAt = S.clock + (S.planet ? rnd(3, 7) : 14);
   dress();
   const v = horizon(); for (let i = 0; i < (S.planet ? 9 : 6); i++) plant(false, Math.max(v, 1), TAU - .5);
   plantAway(5);
@@ -413,7 +423,7 @@ function lay(n) {
   }
 }
 const slabAt = phi => S.slabs.find(b => Math.abs(near(b.phi - phi)) * S.R < b.half * S.R + 4);
-// Navidad: una bola rueda hacia Johnny. Solo sale si se van a cruzar en un sitio despejado.
+// En cada mundo, algo rueda o camina hacia Johnny. Solo sale si se van a cruzar en un sitio despejado.
 const ROLL = 45;
 function roll(dt) {
   const v = speed();
@@ -453,7 +463,7 @@ function dropBall() { S.ball = null; S.ballAt = S.clock + rnd(2, 4.5); }
 function bounceOff() {
   let top = null;
   for (let f = 1.1; f <= 1.55; f += .03) {
-    const land = mod(S.phi + S.dir * cruise() * 2 * JUMP * f / GRAVITY / S.R, TAU), free = Math.min(99, ...[...S.things.filter(p => !p.sprout), ...(S.meteor ? [S.meteor] : [])].map(p => Math.abs(near(p.phi - land)) * S.R));
+    const land = mod(S.phi + S.dir * cruise() * 2 * JUMP * f / GRAVITY / S.R, TAU), free = Math.min(99, ...[...S.things.filter(p => !p.sprout), ...(S.meteor ? [S.meteor] : []), ...(S.ball ? [{phi:S.ball.phi - S.dir * ROLL * 2 * JUMP * f / GRAVITY / S.R}] : [])].map(p => Math.abs(near(p.phi - land)) * S.R));
     if (!top || free > top.free + 3) top = {f, free};
   }
   S.vy = JUMP * top.f; S.y = Math.max(S.y, 1); S.ground = false; S.air = 1; S.flung = true; S.extra = true; S.buf = 0;
@@ -649,7 +659,7 @@ function tick(dt) {
   }
   // Obstáculos
   meteor(dt); S.jolt = Math.max(0, S.jolt - dt);
-  if (S.world.balls) roll(dt);
+  roll(dt);
   for (const p of S.ball ? [...S.things, S.ball] : [...S.things]) {
     if (p.kind === 'vent' || p.kind === 'pest') burn(p, dt);
     if (p.kind === 'snail' && !p.sprout) p.phi = mod(p.phi + Math.sin(S.clock * .9 + p.walk) * (S.R > 80 ? 7 : 3) / S.R * dt, TAU);
@@ -666,7 +676,7 @@ function tick(dt) {
       const s = spot(p.phi, 4); if (p === S.ball) dropBall(); else S.things.splice(S.things.indexOf(p), 1);
       S.vy = S.hold ? leapUp() : BOUNCE; S.y = Math.max(S.y, 3); S.air = 1; S.extra = true;
       if (p.kind !== 'ball') S.junk.push({im:ART.flat, x:s.x, y:s.y + 3, a:s.a, vx:-S.dir * v, vy:20, w:0, life:.3});
-      puff(s.x, s.y, 14, {jelly:'#a8ecff', ball:'#ffffff', snail:'#ff8a2e'}[p.kind], 90, 120); beep(200, 740, .12, 'square', .05); beep(500, 900, .08, 'triangle', .07, .05);
+      puff(s.x, s.y, 14, {jelly:'#a8ecff', ball:S.world.comer.puff, snail:'#ff8a2e'}[p.kind], 90, 120); beep(200, 740, .12, 'square', .05); beep(500, 900, .08, 'triangle', .07, .05);
     } else if (!S.safe && !S.quake) { hurt(p); if (S.mode !== 'play') return; }
   }
   for (const box of [...S.boxes]) {
@@ -711,7 +721,7 @@ function map() { // el planeta en pequeño, con lo que hay en cada sitio
   for (let y = 4 - r; y < r - 3; y++) { const w = Math.floor(Math.sqrt(Math.max(0, (r - 4) ** 2 - y * y))); g.fillStyle = css(S.world.core[0]); g.fillRect(x0 - w, y0 + y, w * 2 + 1, 1); }
   const dot = (phi, col, k = 1) => { const a = phi - S.phi, x = Math.round(x0 + Math.sin(a) * r), y = Math.round(y0 - Math.cos(a) * r); g.fillStyle = INK; g.fillRect(x - 1, y - 1, 2 + k, 2 + k); g.fillStyle = col; g.fillRect(x, y, k, k); };
   for (const p of S.things) dot(p.phi, p.sprout ? '#4fc96a' : p.kind === 'gum' ? '#ff8a2e' : p.kind === 'hole' ? '#3f8fe0' : KIND[p.kind].soft ? '#a8ecff' : '#ff8fc0', p.sprout ? 1 : 2);
-  if (S.ball) dot(S.ball.phi, '#ffffff', 2);
+  if (S.ball) dot(S.ball.phi, S.world.comer.puff, 2);
   if (S.meteor && S.clock * 6 % 1 < .6) dot(S.meteor.phi, '#ff4d6d', 2);
   for (const box of S.boxes) dot(box.phi, '#ffd23f', 2);
   g.fillStyle = INK; g.fillRect(x0 - 2, y0 - r - 7, 5, 5); g.fillStyle = '#ff4d6d'; g.fillRect(x0 - 1, y0 - r - 6, 3, 3);
@@ -737,7 +747,11 @@ function draw() {
   const every = S.skinR > 150 ? 1 : S.skinR > 80 ? 2 : 4; S.trim.forEach((d, i) => { if (i % every === 0) stand(d.im, d.phi); });
   if (S.mode !== 'menu' && !S.leap && left() < 5.5) stand(ART.flag, S.phi + S.dir * left());  // aquí cambia la etapa
   for (const b of S.slabs) { const n = Math.round(b.half * 2 * (S.R + SLAB_Y) / 10); for (let i = 0; i < n; i++) stand(ART.slab, b.phi - b.half + b.half * 2 * (i + .5) / n, SLAB_Y - 6); }
-  if (S.ball) { const s = spot(S.ball.phi, 6 + S.ball.up); g.save(); g.translate(Math.round(s.x), Math.round(s.y)); g.rotate(-S.ball.turn * S.dir); g.drawImage(ART.ball, -7, -7); g.restore(); }
+  if (S.ball) {
+    const b = S.ball, im = S.world.art.comer;
+    if (S.world.comer.roll) { const s = spot(b.phi, 6 + b.up); g.save(); g.translate(Math.round(s.x), Math.round(s.y)); g.rotate(-b.turn * S.dir); g.drawImage(im, -7, -7); g.restore(); }
+    else stand(im, b.phi, b.up + Math.floor(b.turn * 1.5) % 2, S.dir);   // los dibujos miran a la izquierda, hacia Johnny
+  }
   for (const p of S.things) {
     const at = p.phi + (p.off || 0) * ease(S.quake), age = clamp((S.clock - p.born) * 3, 0, 1), pop = age < 1 ? .3 + .7 * age : 1;
     if (p.kind === 'pest' && !p.sprout) {
@@ -745,7 +759,7 @@ function draw() {
       if (h > 0) peek(im, at + sway * 8 / S.R, h);
       stand(S.world.art.nest, at, -1 + (p.warm && S.clock * 16 % 2 < 1 ? 1 : 0)); continue;
     }
-    if (p.kind === 'crater') { stand(ART.crater, at, -1); continue; }
+    if (p.kind === 'crater') { stand(ART.crater, at, -12); continue; }
     if (p.kind === 'hole') { stand(p.sprout ? ART.crack : ART.hole, at, p.sprout ? -3 : -7, pop, 1); continue; }
     if (p.sprout) { stand(S.world.art.sprout, at, 0, pop, pop * (1 + Math.sin(S.clock * 7 + p.walk) * .12)); continue; }
     if (p.kind === 'vent') {
