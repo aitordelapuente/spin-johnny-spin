@@ -27,9 +27,7 @@ canvas{position:fixed;left:0;top:0;image-rendering:pixelated;touch-action:none;d
 header{position:fixed;inset:0 0 auto;padding:14px 16px;display:flex;align-items:center;gap:10px;pointer-events:none}
 /* Cifras: en Pixelify Sans el 5 y la S se confunden */
 #time,#toast,#panel p,#ver{font-family:"Press Start 2P",ui-monospace,monospace;font-weight:400}
-/* Abajo, para no tapar a Johnny cuando el planeta es pequeño; los de las cajas, arriba */
-#toast{position:fixed;inset:auto 16px 7%;text-align:center;white-space:pre-line;pointer-events:none;font-size:clamp(14px,2.6vmin,22px);line-height:1.8;color:var(--sun)}
-#toast.top{inset:62px 16px auto}
+#toast{position:fixed;inset:62px 16px auto;text-align:center;white-space:pre-line;pointer-events:none;font-size:clamp(14px,2.6vmin,22px);line-height:1.8;color:var(--sun)}
 #hearts{display:flex;gap:5px;flex:1}
 #hearts svg{width:30px;height:27px}
 #hearts .off path{fill:#1d1b3a88}
@@ -73,7 +71,7 @@ h1{font-weight:700;font-size:clamp(42px,10vmin,84px);line-height:1;margin:0 0 12
 <div id="ver"></div>
 <script>
 {
-const VERSION = '0.10';
+const VERSION = '0.11';
 /* ---------- Ajustes del juego: toca aquí para cambiar la dificultad ---------- */
 const LIVES = 3;
 const SPEED = 100, FASTER = 10, TOP_SPEED = 130;  // píxeles por segundo: al empezar, lo que suma cada planeta y el máximo
@@ -81,7 +79,7 @@ const QUICKER = .07, TOP_TEMPO = 1.7;             // al llegar al máximo, todo 
 const SIZES = [250, 170, 105, 62];                // tamaños (radio) del planeta; con el último se ve entero
 const SHRINK_EVERY = 10;                          // segundos entre un encogimiento y el siguiente
 const CAPS = [14, 11, 8, 5];                       // obstáculos como máximo con cada tamaño, contando los brotes
-const LAST_LAPS = 2;                              // vueltas con el planeta entero a la vista
+const LAST_LAPS = 1;                              // vueltas con el planeta entero a la vista
 const SPROUTS = 3;                                // brotes nuevos después de cada temblor
 const TALL_FROM = 140;                            // los obstáculos altos solo salen con este radio o más
 const METEOR_EVERY = [6, 10], METEOR_FALL = 1.4;  // segundos entre meteoritos y segundos de aviso antes de caer
@@ -302,9 +300,9 @@ const size = lap => SIZES[Math.min(lap, SIZES.length - 1)], cap = lap => CAPS[Ma
 const LAPS = SIZES.length - 1 + LAST_LAPS, whole = () => S.lap >= SIZES.length - 1;
 // Lo que queda por girar hasta el próximo encogimiento o, con el planeta entero, hasta completar la vuelta.
 const left = () => whole() ? TAU - S.spun : (SHRINK_EVERY - S.since) * tempo() * cruise() / S.toR;
-// Dónde se dibuja el planeta: con el tamaño final, centrado y entero; con los demás, asoma por abajo.
+// Dónde se dibuja el planeta: con el tamaño final, entero y con sitio arriba para el salto y los mensajes; con los demás, asoma por abajo.
 function view() {
-  const t = (S.R - 62) / 188, end = clamp((H - 124) / 2 + 16, 80, Math.max(80, H - 134)), across = .5 - .2 * t * S.side;
+  const t = (S.R - 62) / 188, end = clamp(Math.max((H - 124) / 2 + 16, 122 / unit + 84), 80, Math.max(80, H - 134)), across = .5 - .2 * t * S.side;
   let gy = Math.round(end + (H * .66 - end) * t), cx = Math.round(W * across);
   if (S.leap > 0) { const k = S.leap / LEAP; gy += Math.round((k > .5 ? ease((1 - k) * 2) : ease(k * 2)) * H); }
   if (!S.leap) gy += Math.max(0, Math.round(S.y + 22 - gy)); // en los saltos muy altos la cámara sube con Johnny
@@ -353,7 +351,7 @@ function plantAway(n) {
 }
 const spot = (phi, y = 0) => { const {cx, gy} = view(), a = near(phi - S.phi), r = S.R + y; return {x:cx + Math.sin(a) * r, y:gy + S.R - Math.cos(a) * r, a}; };
 function fling(p) {                                      // sale despedido al espacio
-  S.things.splice(S.things.indexOf(p), 1);
+  S.things.splice(S.things.indexOf(p), 1); if (['crater', 'hole'].includes(p.kind)) return; // un agujero no vuela: se cierra
   const s = spot(p.phi, 4); if (s.y > H + 20 || s.x < -20 || s.x > W + 20) return;
   S.junk.push({im:p.sprout ? S.world.art.sprout : S.world.art[p.kind], x:s.x, y:s.y, a:s.a, vx:Math.sin(s.a) * 130 + rnd(-30, 30), vy:-Math.cos(s.a) * 130 - rnd(40, 90), w:rnd(-7, 7), life:1.6});
 }
@@ -375,9 +373,11 @@ function squeeze() {
 function ring() {
   const n = clamp(Math.floor(TAU * S.toR / (cruise() * hop() + 28)), 3, cap(S.lap)), slack = TAU / n - (cruise() * hop() + 26) / S.toR, start = Math.max(0, cruise() * 1.3 / S.toR - TAU / n);
   S.slots = Array.from({length:n}, (_, i) => mod(S.phi + S.dir * (start + TAU / n * (i + 1) + rnd(-slack, slack) / 2), TAU));
-  // El último sitio cae casi bajo Johnny: ahí saldrá un brote, que de momento no hace nada.
   const l = [...S.things].sort((a, b) => ahead(a) - ahead(b)); while (l.length > n - 1) fling(l.splice(Math.random() * l.length | 0, 1)[0]);
-  l.forEach((p, i) => move(p, S.slots[Math.min(n - 2, i + (n - 1 - l.length))])); refill(Math.max(2, n - 1 - l.length));
+  l.forEach((p, i) => { move(p, S.slots[Math.min(n - 2, i + (n - 1 - l.length))]); if (p.sprout) { p.sprout = false; p.born = S.clock; } });
+  // Todo sale ya crecido, porque puede haber una sola vuelta. El último sitio cae casi bajo Johnny: solo lleva un brote si hay más vueltas.
+  for (let i = 0; i < n - 1 - l.length; i++) S.things.push({kind:choose(), phi:S.slots[i], sprout:false, seen:true, born:S.clock, walk:rnd(0, TAU)});
+  if (LAST_LAPS > 1) refill(2);
 }
 function refill(n) {
   for (const phi of S.slots) {
@@ -407,7 +407,7 @@ function lapDone() {
   S.lap++; S.spun = S.since = 0;
   if (S.lap >= LAPS) { S.leap = LEAP; S.swapped = false; S.ground = false; S.vy = 0; S.power = ''; S.dir = 1; [262, 392, 523, 784, 1047].forEach((f, i) => beep(f, f * 1.2, .12, 'square', .05, i * .07)); say('¡Planeta superado!'); return; }
   const more = LAPS - S.lap;
-  if (S.lap < SIZES.length) { shrink(); say(S.lap === SIZES.length - 1 ? `¡Planeta entero!\nAguanta ${LAST_LAPS} vueltas` : '¡Encoge!'); }
+  if (S.lap < SIZES.length) { shrink(); say(S.lap === SIZES.length - 1 ? `¡Planeta entero!\n${LAST_LAPS > 1 ? `Aguanta ${LAST_LAPS} vueltas` : 'Da una vuelta'}` : '¡Encoge!'); }
   else { refill(2); say(more === 1 ? '¡Última vuelta!' : `Quedan ${more} vueltas`); beep(660, 880, .1); }
   if (BOX_LAPS.includes(S.lap)) placeBox();
 }
@@ -486,7 +486,7 @@ function placeBox() {
 }
 
 /* ---------- Partida ---------- */
-function say(text, top = false) { $('toast').textContent = text; $('toast').classList.toggle('top', top); $('toast').hidden = false; S.toast = 2.2; }
+function say(text) { $('toast').textContent = text; $('toast').hidden = false; S.toast = 2.2; }
 const NOTES = {jump:[262, 392, 523, 1047], twice:[523, 784, 523, 1047], spin:[1047, 784, 587, 440, 330], life:[659, 784, 1319, 1047, 1175, 1568]};
 function open(box) {
   const {x, y} = spot(box.phi, box.y); puff(x, y, 18, '#ffd23f', 110, 150); puff(x, y, 12, '#a45cf0', 90, 130); S.boxes.splice(S.boxes.indexOf(box), 1);
@@ -496,7 +496,7 @@ function open(box) {
   take(S.gifts.splice(pick(), 1)[0]);
 }
 function take(kind) {
-  const p = POWERS[kind]; say(p.say, true); NOTES[kind].forEach((f, i) => beep(f, f * 1.1, .12, 'square', .045, i * .08));
+  const p = POWERS[kind]; say(p.say); NOTES[kind].forEach((f, i) => beep(f, f * 1.1, .12, 'square', .045, i * .08));
   if (p.lasts) { if (S.power === 'spin' && kind !== 'spin') turn(1); S.power = kind; S.powT = POWER_TIME; S.extra = true; if (kind === 'spin') turn(-1); }
   if (kind === 'life') { S.lives = Math.min(LIVES, S.lives + 1); ui(); $('hearts').children[S.lives - 1].classList.add('new'); }
 }
@@ -640,7 +640,7 @@ function tick(dt) {
   if (S.power) {
     const left = Math.ceil(S.powT); S.powT -= dt;
     if (left <= 3 && left > 0 && Math.ceil(S.powT) < left) beep(880, 880, .07);
-    if (S.powT <= 0) { const k = S.power; S.power = ''; if (k === 'spin') { turn(1); say('¡Del derecho!', true); } }
+    if (S.powT <= 0) { const k = S.power; S.power = ''; if (k === 'spin') { turn(1); say('¡Del derecho!'); } }
   }
   // Saltos
   S.buf -= dt; S.air = S.ground ? 0 : S.air + dt;
