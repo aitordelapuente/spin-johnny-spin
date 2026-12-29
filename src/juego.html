@@ -26,7 +26,7 @@ body{background:#28267a;color:var(--paper);font:500 18px/1.4 "Pixelify Sans",ui-
 canvas{position:fixed;left:0;top:0;image-rendering:pixelated;touch-action:none;display:block}
 header{position:fixed;inset:0 0 auto;padding:14px 16px;display:flex;align-items:center;gap:10px;pointer-events:none}
 /* Cifras: en Pixelify Sans el 5 y la S se confunden */
-#time,#toast,#panel p,#ver{font-family:"Press Start 2P",ui-monospace,monospace;font-weight:400}
+#time,#toast,#panel p,#ver,#board,#entry .ch{font-family:"Press Start 2P",ui-monospace,monospace;font-weight:400}
 #toast{position:fixed;inset:62px 16px auto;text-align:center;white-space:pre-line;pointer-events:none;font-size:clamp(14px,2.6vmin,22px);line-height:1.8;color:var(--sun)}
 #hearts{display:flex;gap:5px;flex:1}
 #hearts svg{width:30px;height:27px}
@@ -43,7 +43,21 @@ button:focus-visible,#home:focus-visible{outline:3px solid var(--sun);outline-of
 #panel{position:fixed;inset:12% 16px auto;text-align:center;pointer-events:none}
 h1{font-weight:700;font-size:clamp(42px,10vmin,84px);line-height:1;margin:0 0 12px}
 #panel p{text-wrap:balance;margin:0 0 8px;font-size:clamp(14px,2.2vmin,18px);line-height:1.7}
-#go{background:var(--sun);font-size:20px;font-weight:700;height:52px;padding:0 24px;margin-top:14px}
+#go{background:var(--sun);font-size:20px;font-weight:700;height:52px;padding:0 24px}
+#go:disabled{opacity:.6;cursor:default}
+#acts{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:14px}
+#alt{height:52px}
+#entry{display:flex;justify-content:center;gap:12px;margin:12px 0;pointer-events:auto}
+#entry div{display:flex;flex-direction:column;gap:8px}
+#entry button{width:64px;padding:0;font-size:20px}
+#entry .ch{height:68px;font-size:36px;line-height:1;color:#fff;background:var(--ink);border-color:#fff;box-shadow:none}
+#entry .on{color:var(--ink);background:var(--sun);border-color:var(--ink)}
+#board{list-style:none;margin:0 auto;padding:10px 16px;width:min(100%,470px);background:#1d1b3ae0;border:3px solid #fff;text-align:left;font-size:15px;line-height:1.9}
+#board li{display:grid;grid-template-columns:3em 3em 1fr auto;gap:12px}
+#board li.me{background:var(--sun);color:var(--ink);box-shadow:4px 0 var(--sun),-4px 0 var(--sun)}
+#board b{font-weight:400;text-align:right}#board .d{min-width:6em;text-align:right}
+#board li.none{display:block;text-align:center}
+#panel.full{top:max(72px,9%)}#panel.full h1{font-size:clamp(34px,7vmin,60px)}
 #ver{position:fixed;right:16px;bottom:14px;font-size:12px;pointer-events:none}
 #foot{position:fixed;inset:auto 16px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;pointer-events:none}
 #home{display:flex;align-items:center;font-size:17px;text-decoration:none}
@@ -51,8 +65,12 @@ h1{font-weight:700;font-size:clamp(42px,10vmin,84px);line-height:1;margin:0 0 12
 #legal a{display:flex;align-items:center;min-height:44px;padding:0 8px;color:#fff;font-size:16px;text-underline-offset:4px;text-decoration-thickness:1px;text-shadow:0 2px var(--ink),0 -2px var(--ink),2px 0 var(--ink),-2px 0 var(--ink)}
 #legal a:focus-visible{outline:3px solid var(--sun)}
 [hidden]{display:none!important}
-@media(max-height:460px){#panel{top:8%}h1{font-size:38px;margin-bottom:6px}#panel p{margin-bottom:2px}#toast{line-height:1.5}#go{height:44px;margin-top:8px}}
-@media(max-width:500px){#legal{order:1;width:100%;justify-content:center}#time{font-size:18px}}
+@media(max-height:460px){#panel{top:8%}h1{font-size:38px;margin-bottom:6px}#panel p{margin-bottom:2px}#toast{line-height:1.5}#acts{margin-top:8px}#acts button{height:44px}
+#panel.full{top:8px}#panel.full h1{font-size:28px;margin-bottom:4px}#panel.full p{font-size:13px}
+#entry{margin:4px 0;gap:20px}#entry div{flex-direction:row;gap:4px}#entry button{width:44px;height:50px}#entry .ch{font-size:26px}
+#board{width:min(100%,490px);display:grid;grid-template-rows:repeat(5,auto);grid-auto-flow:column;grid-auto-columns:1fr;gap:0 24px;font-size:14px;padding:6px 14px}#board .d{display:none}#board li{grid-template-columns:3em 3em 1fr}}
+@media(max-width:500px){#legal{order:1;width:100%;justify-content:center}#time{font-size:18px}#board{font-size:13px;padding:10px}}
+@media(max-width:400px){#board .d{display:none}#board li{grid-template-columns:3em 3em 1fr}}
 @media(prefers-reduced-motion:reduce){#hearts .new{animation:none}}
 </style></head><body>
 <canvas id="c" aria-label="Johnny corre sobre un planeta que gira y encoge"></canvas>
@@ -65,13 +83,15 @@ h1{font-weight:700;font-size:clamp(42px,10vmin,84px);line-height:1;margin:0 0 12
     <button id="mute" aria-label="Sonido (M)" title="Sonido (M)" aria-pressed="true"></button>
   </div>
 </header>
-<div id="panel"><h1 id="title">Spin Johnny Spin</h1><p id="msg"></p><p id="msg2" role="status"></p><button id="go">Espacio para jugar</button></div>
+<div id="panel"><h1 id="title">Spin Johnny Spin</h1><p id="msg"></p><div id="entry" role="group" aria-label="Tus tres letras" hidden></div><ol id="board" hidden></ol>
+<p id="msg2" role="status"></p><div id="acts"><button id="go">Espacio para jugar</button><button id="alt">Mejores tiempos</button></div></div>
 <div id="toast" role="status" hidden></div>
-<div id="foot"><a id="home" href="https://play.mcbridge.pro/">Volver a Play</a><nav id="legal" aria-label="Información legal"><a href="https://play.mcbridge.pro/privacidad">Privacidad</a><a href="https://play.mcbridge.pro/aviso-legal">Aviso legal</a></nav></div>
+<div id="foot"><a id="home" href="https://play.mcbridge.pro/">Volver a Play</a><nav id="legal" aria-label="Información legal"><a href="https://play.mcbridge.pro/privacidad#spinjohnnyspin">Privacidad</a><a href="https://play.mcbridge.pro/aviso-legal">Aviso legal</a></nav></div>
 <div id="ver"></div>
 <script>
 {
-const VERSION = '0.11';
+const VERSION = '0.12';
+const GAME = 'spinjohnnyspin', API = '/api/spinjohnnyspin-scores', PLAYS = '/api/spinjohnnyspin-plays';
 /* ---------- Ajustes del juego: toca aquí para cambiar la dificultad ---------- */
 const LIVES = 3;
 const SPEED = 100, FASTER = 10, TOP_SPEED = 130;  // píxeles por segundo: al empezar, lo que suma cada planeta y el máximo
@@ -504,10 +524,57 @@ function turn(dir) { // el planeta gira al revés: se aparta lo que quedaría de
   if (S.dir === dir) return;
   S.dir = dir; clearAhead(1.4); if (S.ball) dropBall(); S.meteor = null; const {cx, gy} = view(); puff(cx, gy - S.y - 10, 16, '#fff', 90, 90);
 }
+/* ---------- Marcador compartido ---------- */
+const R = {online:false, top:[], step:'done', name:['A', 'A', 'A'], at:0, rank:0, run:'', note:'', board:false};
+try { const n = localStorage.getItem('sjs-name'); if (/^[A-Z]{3}$/.test(n)) R.name = [...n]; } catch {}
+const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+async function api(body) {
+  const q = body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : {cache:'no-store'};
+  const a = await fetch(API + (body ? '' : '?game=' + GAME), {...q, signal:AbortSignal.timeout(9000)});
+  if (!a.ok) throw new Error(a.status);
+  const d = await a.json(); if (!Array.isArray(d.scores)) throw new Error('formato');
+  R.online = true; R.top = d.scores.slice(0, 10); return d;
+}
+async function load() { if (location.protocol === 'file:') return; try { await api(); } catch { R.online = false; } if (S.mode === 'menu' || S.mode === 'over') ui(); }
+// De dónde viene la visita: ?ref= o el sitio anterior, sin la página concreta, y los parámetros de campaña.
+const ORIGIN = (() => {
+  const o = {}, q = new URLSearchParams(location.search);
+  try { const u = new URL(document.referrer); if (/^https?:$/.test(u.protocol)) o.referrer = u.origin; } catch {}
+  o.referrer = (q.get('ref')?.trim() || o.referrer)?.slice(0, 200);
+  for (const k of ['utm_source', 'utm_medium', 'utm_campaign']) o[k] = q.get(k)?.trim().slice(0, 100) || undefined;
+  return o;
+})();
+function post(data, closing) {
+  if (location.protocol === 'file:') return; // abierto desde el disco: no hay servidor
+  try {
+    const body = JSON.stringify(data);
+    if (closing && navigator.sendBeacon?.(PLAYS, new Blob([body], {type:'application/json'}))) return;
+    fetch(PLAYS, {method:'POST', headers:{'Content-Type':'application/json'}, body, keepalive:true, signal:AbortSignal.timeout(9000)}).catch(() => {});
+  } catch {}
+}
+// Registro de cada partida, sin cookies ni identificador del jugador: empieza ('start'), cambia de mundo ('world'), termina ('end') o se queda a medias ('leave').
+// Si falla no pasa nada: el juego no espera la respuesta. stage: tamaño del planeta, de 1 a 4. killer: con qué se pierde la última vida.
+const track = state => { if (R.run) post({game:GAME, run_id:R.run, state, version:VERSION, device:TOUCH ? 'mobile' : 'desktop', time_ms:Math.round(S.t * 1000), world:S.world.id, world_n:S.planet + 1, stage:Math.min(S.lap + 1, SIZES.length), killer:state === 'end' ? S.killer : undefined, ...ORIGIN}, state === 'leave'); };
+async function save() {
+  if (R.step !== 'entry') return;
+  const name = R.name.join('');
+  R.step = 'saving'; R.note = 'Guardando…'; ui();
+  try { localStorage.setItem('sjs-name', name); } catch {}
+  try {
+    const d = await api({game:GAME, initials:name, time_ms:Math.round(S.t * 1000), version:VERSION, run_id:R.run});
+    R.rank = +d.rank || 0; R.step = 'done'; R.note = ''; beep(660, 1320, .2);
+  } catch { R.step = 'entry'; R.note = 'No se ha podido guardar. Prueba otra vez.'; }
+  ui();
+}
+function skip() { if (R.step === 'entry') { R.step = 'done'; R.rank = 0; R.note = ''; ui(); } }
+function letter(i, d) { R.at = i; R.name[i] = ABC[(ABC.indexOf(R.name[i]) + d + 26) % 26]; beep(440, 440, .04); ui(); }
+function nextLetter() { if (R.at < 2) { R.at++; beep(520, 520, .05); ui(); } else save(); }
+
 function start() {
-  Object.assign(S, {t:0, planet:0, phi:0, dir:1, lives:LIVES, gifts:[], power:'', powT:0, y:0, vy:0, ground:true, air:0, buf:0, safe:0, slow:0, leap:0, bits:[], junk:[], mode:'play', wait:0, warned:false});
+  Object.assign(S, {t:0, planet:0, phi:0, dir:1, lives:LIVES, gifts:[], power:'', powT:0, y:0, vy:0, ground:true, air:0, buf:0, safe:0, slow:0, leap:0, bits:[], junk:[], mode:'play', wait:0, warned:false, killer:undefined}); R.board = false;
+  R.run = crypto.randomUUID?.() ?? '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ Math.random() * 16 >> c / 4).toString(16));
   S.bag = [...WORLDS.slice(2).sort(() => Math.random() - .5), WORLDS[1]]; // se sacan por el final: el segundo mundo es siempre Navidad
-  settle(WORLDS[0]); band.i = 0; say('Salta lo que pincha\nPisa lo blando'); ui();
+  settle(WORLDS[0]); band.i = 0; say('Salta lo que pincha\nPisa lo blando'); track('start'); ui(); if (!R.online) load();
 }
 function nextWorld() {
   if (!S.bag.length) S.bag = WORLDS.filter(w => w !== S.world).sort(() => Math.random() - .5);
@@ -517,11 +584,12 @@ function hurt(p) {
   const {x, y} = spot(p.phi, 6);
   if (p !== S.ball) S.things.splice(S.things.indexOf(p), 1); puff(x, y, 16, '#fff', 100, 160); puff(x, y, 12, '#ff4d6d', 80, 130);
   S.lives--; S.safe = SAFE; S.slow = 1; if (S.ball) dropBall(); beep(420, 60, .4, 'sawtooth', .06); ui();
-  if (S.lives <= 0) { S.mode = 'lost'; S.wait = 0; S.vy = 260; S.toast = 0; ui(); }
+  if (S.lives <= 0) { S.killer = p.kind; S.mode = 'lost'; S.wait = 0; S.vy = 260; S.toast = 0; ui(); }
 }
 function over() {
   S.mode = 'over'; S.wait = performance.now(); S.record = S.t > best;
   if (S.record) { best = S.t; try { localStorage.setItem('sjs-best', best); } catch {} }
+  track('end'); R.step = R.online ? 'entry' : 'done'; R.at = 0; R.rank = 0; R.note = '';
   (S.record ? [523, 659, 784, 1047] : [392, 330, 262, 196]).forEach((f, i) => beep(f, f, .2, 'square', .05, i * .14)); ui();
 }
 
@@ -626,7 +694,7 @@ function tick(dt) {
   S.safe = Math.max(0, S.safe - dt); S.slow = Math.max(0, S.slow - dt / 1.6); S.squash = Math.max(0, S.squash - dt);
   if (S.leap > 0) { // de un planeta al siguiente, dando vueltas en el aire
     S.leap -= dt; S.dist += speed() * dt;
-    if (!S.swapped && S.leap < LEAP / 2) { S.swapped = true; S.planet++; settle(nextWorld()); say(`${S.world.name}\n${S.world.rule}`); if (S.world.id === 'navidad' && song) bells(); }
+    if (!S.swapped && S.leap < LEAP / 2) { S.swapped = true; S.planet++; settle(nextWorld()); track('world'); say(`${S.world.name}\n${S.world.rule}`); if (S.world.id === 'navidad' && song) bells(); }
     if (S.leap <= 0) { S.leap = 0; S.y = 0; S.vy = 0; S.ground = true; S.squash = .12; S.safe = .6; const {cx, gy} = view(); puff(cx, gy, 14, '#fff', 90, 60); beep(150, 70, .15, 'triangle', .1); }
     return;
   }
@@ -797,17 +865,49 @@ const groundLine = () => { const l = S.leap; S.leap = 0; const {gy} = view(); S.
 /* ---------- Interfaz ---------- */
 const fmt = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}.${Math.floor(t * 10 % 10)}`;
 const HEART = '<path fill="#1d1b3a" d="M1 0h4v1h1V0h4v1h1v4h-1v1H9v1H8v1H7v1H4V8H3V7H2V6H1V5H0V1h1z"/><path fill="#ff4d6d" d="M1 1h4v1h1V1h4v4H9v1H8v1H7v1H4V7H3V6H2V5H1z"/><path fill="#fff" d="M2 2h2v1H2z"/>';
+// Los datos del servidor son texto ajeno: se limpian y se escriben con textContent.
+const row = s => ({name:String(s.initials).replace(/[^A-Z]/g, '').slice(0, 3), time:fmt((+s.time_ms || 0) / 1000)});
+function board() {
+  const li = (cls, cells) => { const e = document.createElement('li'); e.className = cls; for (const [tag, c, t] of cells) { const x = document.createElement(tag); x.className = c; x.textContent = t; e.append(x); } return e; };
+  $('board').replaceChildren(...(R.top.length ? R.top.map((s, i) => {
+    const {name, time} = row(s), d = new Date(s.date);
+    return li(S.mode === 'over' && i + 1 === R.rank ? 'me' : '', [['span', '', i + 1 + '.'], ['span', '', name], ['b', '', time], ['span', 'd', isNaN(d) ? '' : d.toLocaleDateString('es', {day:'numeric', month:'short'})]]);
+  }) : [li('none', [['span', '', R.online ? 'Aún no hay tiempos. ¡Estrena la tabla!' : 'La tabla no está disponible ahora.']])]));
+}
+['Primera', 'Segunda', 'Tercera'].forEach((n, i) => {
+  const d = document.createElement('div');
+  [['▲', 1, 'siguiente'], ['A', 0, ''], ['▼', -1, 'anterior']].forEach(([t, k, w]) => {
+    const b = document.createElement('button'); b.textContent = t;
+    if (k) b.setAttribute('aria-label', `${n} letra: ${w}`);
+    b.onclick = () => { if (R.step !== 'entry') return; if (k) letter(i, k); else { R.at = i; ui(); } };
+    d.append(b);
+  });
+  $('entry').append(d);
+});
 function ui() {
   const m = S.mode, live = m === 'play' || m === 'lost';
   $('hearts').innerHTML = Array.from({length:LIVES}, (_, i) => i < S.lives ? `<svg viewBox="0 0 11 9" shape-rendering="crispEdges">${HEART}</svg>` : '<svg class="off" viewBox="0 0 11 9" shape-rendering="crispEdges"><path d="M1 0h4v1h1V0h4v1h1v4h-1v1H9v1H8v1H7v1H4V8H3V7H2V6H1V5H0V1h1z"/></svg>').join('');
   $('hearts').setAttribute('aria-label', `Vidas: ${S.lives} de ${LIVES}`); $('hearts').style.visibility = m === 'menu' ? 'hidden' : '';
   $('time').hidden = !live && m !== 'pause'; $('pause').hidden = m !== 'play'; $('panel').hidden = live; $('toast').hidden = m !== 'play' || S.toast <= 0;
-  $('ver').textContent = 'v' + VERSION; $('ver').hidden = $('legal').hidden = m !== 'menu'; $('home').hidden = m !== 'menu' && m !== 'over';
+  $('ver').textContent = 'v' + VERSION; $('ver').hidden = $('legal').hidden = m !== 'menu';
   const rec = best ? `Récord: ${fmt(best)}` : '', worlds = S.planet === 1 ? 'Has superado 1 planeta' : S.planet ? `Has superado ${S.planet} planetas` : '';
-  const T = m === 'menu' ? ['Spin Johnny Spin', 'El planeta encoge cada 10 segundos. Salta lo que pincha y pisa lo blando.', rec || 'Mantén pulsado para saltar más alto.', 'Espacio para jugar']
-    : m === 'pause' ? ['Pausa', '', '', 'Espacio para seguir']
-    : m === 'over' ? [S.record ? '¡Nuevo récord!' : 'Fin de la partida', `Has aguantado ${fmt(S.t)}`, [worlds, S.record ? '' : rec].filter(Boolean).join('. '), 'Espacio para repetir'] : null;
-  if (T) { if (TOUCH) T[3] = T[3].replace('Espacio', 'Toca'); ['title', 'msg', 'msg2', 'go'].forEach((id, i) => { $(id).textContent = T[i]; $(id).hidden = !T[i]; }); }
+  const entry = m === 'over' && R.step !== 'done', table = (m === 'menu' && R.board) || (m === 'over' && !entry && R.online);
+  const top = R.top[0] && `Mejor tiempo: ${row(R.top[0]).name} ${row(R.top[0]).time}`, held = `Has aguantado ${fmt(S.t)}`;
+  // título, texto, segundo texto, botón principal, botón secundario
+  const T = m === 'menu' ? (R.board ? ['Mejores tiempos', '', '', 'Espacio para jugar', 'Volver']
+      : ['Spin Johnny Spin', 'El planeta encoge cada 10 segundos. Salta lo que pincha y pisa lo blando.', top || rec || 'Mantén pulsado para saltar más alto.', 'Espacio para jugar', 'Mejores tiempos'])
+    : m === 'pause' ? ['Pausa', '', '', 'Espacio para seguir', '']
+    : entry ? [S.record ? '¡Nuevo récord!' : 'Fin de la partida', held, R.note || (TOUCH ? 'Pon tus 3 letras' : 'Escribe tus 3 letras y pulsa Intro'), 'Guardar', 'No guardar']
+    : m === 'over' ? [R.rank ? `Puesto ${R.rank}` : S.record ? '¡Nuevo récord!' : 'Fin de la partida', held, table ? '' : [worlds, S.record ? '' : rec].filter(Boolean).join('. '), 'Espacio para repetir', ''] : null;
+  $('panel').classList.toggle('full', table || entry);
+  $('home').hidden = !(m === 'menu' || (m === 'over' && R.step === 'done'));
+  if (T) {
+    if (TOUCH) T[3] = T[3].replace('Espacio', 'Toca');
+    ['title', 'msg', 'msg2', 'go', 'alt'].forEach((id, i) => { if ($(id).textContent !== T[i]) $(id).textContent = T[i]; $(id).hidden = !T[i]; });
+    $('go').disabled = R.step === 'saving' && m === 'over'; $('entry').hidden = !entry; $('board').hidden = !table;
+    if (entry) R.name.forEach((c, i) => { const b = $('entry').children[i].children[1]; b.textContent = c; b.className = 'ch' + (i === R.at ? ' on' : ''); b.setAttribute('aria-label', `Letra ${i + 1}: ${c}`); });
+    if (table) board();
+  }
   $('mute').setAttribute('aria-pressed', on);
   $('mute').innerHTML = `<svg viewBox="0 0 12 10" shape-rendering="crispEdges" fill="#1d1b3a"><path d="M0 3h2V2h1V1h1V0h1v10H4V9H3V8H2V7H0z"/><path d="${on ? 'M7 3h1v4H7zM9 1h1v8H9z' : 'M7 3h1v1h1v1h1V4h1V3h1v1h-1v1h-1v1h1v1h1v1h-1V7h-1V6H9v1H8v1H7V7h1V6h1V5H8V4H7z'}"/></svg>`;
   $('song').hidden = m === 'play' || m === 'lost'; $('song').setAttribute('aria-pressed', song);
@@ -817,7 +917,21 @@ function press() {
   if (S.mode === 'play') { S.hold = true; S.buf = BUFFER; }
   else if (S.mode === 'pause') { S.mode = 'play'; ui(); }
   else if (S.mode === 'menu') start();
-  else if (S.mode === 'over' && performance.now() - S.wait > 600) start();
+  else if (S.mode === 'over' && performance.now() - S.wait > 600 && R.step === 'done') start();
+}
+// Teclas mientras se ponen las letras; el espacio confirma cada una, como el botón de la recreativa.
+function typing(e) {
+  const k = e.key.toUpperCase();
+  if (e.code === 'Space') { if (!e.repeat && performance.now() - S.wait > 600) nextLetter(); }
+  else if (/^[A-Z]$/.test(k)) { if (e.repeat) return true; R.name[R.at] = k; R.at = Math.min(2, R.at + 1); beep(520, 520, .05); ui(); }
+  else if (e.key === 'ArrowUp') letter(R.at, 1);
+  else if (e.key === 'ArrowDown') letter(R.at, -1);
+  else if (e.key === 'ArrowLeft' || e.key === 'Backspace') { R.at = Math.max(0, R.at - 1); ui(); }
+  else if (e.key === 'ArrowRight') { R.at = Math.min(2, R.at + 1); ui(); }
+  else if (e.key === 'Enter' && document.activeElement?.tagName !== 'BUTTON') { if (!e.repeat) save(); }
+  else if (e.key === 'Escape') skip();
+  else return false;
+  return true;
 }
 function release() { S.hold = false; if (S.mode === 'play' && !S.ground && !S.flung && S.vy > kick() * TAP) S.vy = kick() * TAP * .8; }
 function pause() { if (S.mode === 'play') { S.mode = 'pause'; S.hold = false; ui(); } }
@@ -826,6 +940,7 @@ function tuneOnOff() { song = !song; try { localStorage.setItem('sjs-music', son
 addEventListener('resize', () => { resize(); });
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (S.mode === 'over' && R.step !== 'done') { if (R.step === 'entry' && typing(e)) e.preventDefault(); return; }
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) press(); }
   else if (e.repeat) return;
   else if (e.code === 'KeyP' || e.code === 'Escape') { if (S.mode === 'pause') press(); else pause(); }
@@ -835,14 +950,17 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (e.code === 'Space') { e.preventDefault(); release(); } });
 cv.addEventListener('pointerdown', e => { e.preventDefault(); window.focus(); press(); });
 addEventListener('pointerup', release); addEventListener('pointercancel', release);
-$('go').onclick = e => { e.currentTarget.blur(); press(); S.hold = false; };
+$('go').onclick = e => { e.currentTarget.blur(); if (S.mode === 'over' && performance.now() - S.wait < 600) return; if (S.mode === 'over' && R.step === 'entry') save(); else { press(); S.hold = false; } };
+$('alt').onclick = e => { e.currentTarget.blur(); if (S.mode === 'menu') { R.board = !R.board; ui(); if (R.board) load(); } else if (performance.now() - S.wait > 600) skip(); };
 $('pause').onclick = e => { e.currentTarget.blur(); pause(); };
 // Al perder, un toque de más no debe sacar del juego
 $('home').onclick = e => { if (S.mode === 'over' && performance.now() - S.wait < 1000) e.preventDefault(); };
 $('song').onclick = e => { e.currentTarget.blur(); tuneOnOff(); };
 $('mute').onclick = e => { e.currentTarget.blur(); mute(); };
 addEventListener('blur', pause);
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+function leaving() { if (['play', 'pause', 'lost'].includes(S.mode)) track('leave'); } // si vuelve y sigue, el final lo corrige
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); leaving(); } });
+addEventListener('pagehide', leaving);
 
 /* ---------- Bucle ---------- */
 const STEP = 1 / 120; let last = 0, acc = 0;
@@ -853,7 +971,7 @@ function frame(now) {
   if (!$('time').hidden) $('time').textContent = fmt(S.t);
   requestAnimationFrame(frame);
 }
-dress(); ui(); requestAnimationFrame(frame);
+dress(); ui(); load(); requestAnimationFrame(frame);
 //@TEST
 }
 </script></body></html>

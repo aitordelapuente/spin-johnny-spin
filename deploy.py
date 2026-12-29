@@ -5,6 +5,7 @@ aquel parte de lo publicado y conserva el resto.
 
 Uso:  python deploy.py --dry-run   # enseña los cambios sin publicar
       python deploy.py
+      Con --privacidad publica también ../privacidad/index.html.
 """
 import base64, hashlib, os, re, sys, time
 from pathlib import Path
@@ -34,7 +35,11 @@ def main():
 
     mine = {"public/spinjohnnyspin/index.html": (ROOT / "index.html").read_bytes(),
             "public/spinjohnnyspin/og.png": (ROOT / "og.png").read_bytes(),
-            "public/img/spinjohnnyspin.png": (ROOT / "imagenes/portada.png").read_bytes()}
+            "public/img/spinjohnnyspin.png": next(p for p in (ROOT / "imagenes/portada.png", ROOT.parent / "portada-spinjohnnyspin.png") if p.exists()).read_bytes()}
+    mine |= {f"api/{p.name}": p.read_bytes() for p in (ROOT / "servidor/api").glob("*.js")}
+    privacy = ROOT.parent / "privacidad/index.html"
+    if "--privacidad" in sys.argv:
+        mine["public/privacidad/index.html"] = privacy.read_bytes()
     home = read("public/index.html").decode()
     if 'href="/spinjohnnyspin"' not in home:
         # Justo después de Run Johnny Run, el otro juego de la saga
