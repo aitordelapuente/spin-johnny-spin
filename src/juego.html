@@ -90,7 +90,7 @@ h1{font-weight:700;font-size:clamp(42px,10vmin,84px);line-height:1;margin:0 0 12
 <div id="ver"></div>
 <script>
 {
-const VERSION = '0.13';
+const VERSION = '0.14';
 const GAME = 'spinjohnnyspin', API = '/api/spinjohnnyspin-scores', PLAYS = '/api/spinjohnnyspin-plays';
 /* ---------- Ajustes del juego: toca aquí para cambiar la dificultad ---------- */
 const LIVES = 3;
@@ -574,11 +574,12 @@ function nextLetter() { if (R.at < 2) { R.at++; beep(520, 520, .05); ui(); } els
 function start() {
   Object.assign(S, {t:0, planet:0, phi:0, dir:1, lives:LIVES, gifts:[], power:'', powT:0, y:0, vy:0, ground:true, air:0, buf:0, safe:0, slow:0, leap:0, bits:[], junk:[], mode:'play', wait:0, warned:false, killer:undefined}); R.board = false;
   R.run = crypto.randomUUID?.() ?? '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ Math.random() * 16 >> c / 4).toString(16));
-  S.bag = [...WORLDS.slice(2).sort(() => Math.random() - .5), WORLDS[1]]; // se sacan por el final: el segundo mundo es siempre Navidad
+  S.bag = shuffle(WORLDS.slice(1));                          // la partida empieza en Pradera y el resto sale al azar
   settle(WORLDS[0]); band.i = 0; say('Salta lo que pincha\nPisa lo blando'); track('start'); ui(); if (!R.online) load();
 }
+function shuffle(l) { for (let i = l.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [l[i], l[j]] = [l[j], l[i]]; } return l; }
 function nextWorld() {
-  if (!S.bag.length) S.bag = WORLDS.filter(w => w !== S.world).sort(() => Math.random() - .5);
+  if (!S.bag.length) S.bag = shuffle(WORLDS.filter(w => w !== S.world));
   return S.bag.pop();
 }
 function hurt(p) {
